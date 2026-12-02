@@ -1,4 +1,4 @@
-// "Kappløpet", the race between you and your friend(s).
+// "Kappløpet", the race between you and your friend(s); a waiting spot until they join.
 
 import { h, add, clear, progressBar } from '../ui/dom.js';
 import { raceSnapshot, raceFeed } from '../core/social.js';
@@ -20,7 +20,7 @@ export function friendsView(root) {
   let metric = (() => { try { return localStorage.getItem('nn.raceMetric') || 'week'; } catch { return 'week'; } })();
   if (!METRICS[metric]) metric = 'week';
   const now = Date.now();
-  const { players, demo } = raceSnapshot(now);
+  const { players, waiting } = raceSnapshot(now);
   const me = players.find((p) => p.you);
   const board = h('div.stack.tight');
   const tabs = h('div.chips.race-tabs');
@@ -86,8 +86,13 @@ export function friendsView(root) {
   const feed = raceFeed(players, now);
   add(root, h('div.stack',
     h('div.page-head', h('h1', 'The race'), h('p.muted', 'Who learns more Norwegian this week?')),
-    demo ? h('div.card.tip.small', h('b', '👀 Demo: '), 'your own numbers are real, but “Ola” is made-up practice data. Once Firebase is connected, your friend’s real progress appears here.') : null,
-    tabs, board, duel, weekCard,
+    tabs, board,
+    waiting ? h('div.card.race-waiting',
+      h('div.waiting-avatar', '?'),
+      h('div.stack.tight',
+        h('div.strong', 'Waiting for your friend…'),
+        h('div.small.muted', 'Once they make an account and join, their progress shows up here and the race begins.'))) : null,
+    duel, weekCard,
     feed.length ? h('div.card.stack', h('div.kicker', '📣 Latest'),
       ...feed.map((f) => h('div.feed-row', h('span.feed-icon', f.icon), h('span', f.text), h('span.small.muted', ago(f.at, now))))) : null));
 }

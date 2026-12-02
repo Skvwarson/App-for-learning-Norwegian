@@ -69,8 +69,16 @@ export function homeView(root) {
 
 /** A small "you vs friend" teaser that links to the race. */
 function raceCard() {
-  const { players } = raceSnapshot();
+  const { players, waiting } = raceSnapshot();
   const me = players.find((p) => p.you);
+  if (waiting) {
+    return h('a.card.race-card', { href: '#/friends' },
+      h('div.row.between', h('div.kicker', 'This week’s race'), icon('chevron', 20, 'muted')),
+      h('div.race-mini',
+        h('div.race-mini-row.me', h('span.race-mini-rank', '1'), h('span.strong', 'You'), h('span.race-mini-xp', `${me.xpWeek} XP`)),
+        h('div.race-mini-row.waiting', h('span.race-mini-rank', '?'), h('span.muted', 'Waiting for your friend…'), h('span'))),
+      h('div.small.muted', 'Your friend shows up here once they’ve joined.'));
+  }
   const ranked = [...players].sort((a, b) => b.xpWeek - a.xpWeek);
   const leader = ranked[0];
   return h('a.card.race-card', { href: '#/friends' },
