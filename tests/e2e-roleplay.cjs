@@ -45,7 +45,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8123/';
   assert.equal(st.best, undefined);
   console.log('✓ missed line saved for 15 minutes later, role-play not counted yet');
 
-  // Today keeps "Speak" open and says when.
+  // Today keeps "Conversation" open and says when.
   await page.goto(BASE + '#/');
   await page.waitForSelector('.today-card');
   // Coming back too early: a waiting screen.
@@ -67,6 +67,33 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8123/';
   st = await page.evaluate(async () => (await import('/js/core/store.js')).getState().roleplays.u01);
   assert.equal(st.retry, undefined);
   console.log('✓ retry passed: role-play done');
+
+  // Hints: first letters, then one word at a time, never the whole answer; a hinted line comes back later.
+  await page.goto(BASE + '#/'); await page.goto(BASE + '#/roleplay/u01');
+  await page.waitForSelector('.cue', { timeout: 10000 });
+  await answer(yours[0].model.replace('{name}', 'Alex'));
+  await page.waitForTimeout(700);
+  await page.waitForSelector('.cue', { timeout: 10000 });
+  const model = yours[1].model;
+  await page.click('.hint-btn');
+  assert.match(await page.textContent('.hint'), /^I l___ m___! H______ g__ d__\?$/);
+  for (let k = 0; k < 10 && !(await page.$('.hint-btn:disabled')); k++) await page.click('.hint-btn');
+  const shown = await page.textContent('.hint');
+  assert.notEqual(shown, model);
+  assert.match(shown, /_/);
+  console.log('✓ hints never reveal the whole answer:', shown);
+  await answer(model);
+  await page.waitForSelector('.bubble.you.hinted');
+  await page.waitForTimeout(700);
+  for (const l of yours.slice(2)) {
+    await page.waitForSelector('.cue', { timeout: 10000 });
+    await answer(l.model.replace('{name}', 'Alex'));
+    await page.waitForTimeout(700);
+  }
+  await page.waitForSelector('text=1 line to practise again');
+  st = await page.evaluate(async () => (await import('/js/core/store.js')).getState().roleplays.u01);
+  assert.deepEqual(st.retry.lines, [U.roleplay.lines.indexOf(yours[1])]);
+  console.log('✓ a line answered with a hint comes back in 15 minutes');
 
   assert.deepEqual(errors, []);
   await browser.close();
