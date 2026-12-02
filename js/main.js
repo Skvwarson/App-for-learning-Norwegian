@@ -197,7 +197,7 @@ G.on('comeback', ({ days }) => {
     const m = modal(h('div.stack.center-col',
       h('div.big-emoji', '🌈'),
       h('h2', 'Velkommen tilbake!'),
-      h('p', `It’s been ${days} days. That’s fine: coming back is what matters.`),
+      h('p', `It’s been ${days} days.`),
       h('button.btn.primary.big', { onclick: () => m.close() }, 'Let’s go')));
     G.unlock('comeback');
   }, 600);

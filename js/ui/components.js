@@ -49,7 +49,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
     h('div.row.between',
       h('div', h('div.sheet-word', word), info.lemma !== word.toLowerCase() && info.source !== 'none' ? h('div.muted.small', `→ ${lemmaDisplay}`) : null),
       speakBtn(word)),
-    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself (writing it yourself helps you remember: the generation effect).'),
+    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
     sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null,
     info.card
       ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`)
@@ -66,7 +66,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
             if (created) {
               update((s) => { s.game ??= {}; s.game.mined = (s.game.mined || 0) + 1; });
               if ((getGame().mined || 0) >= 10) unlock('miner');
-              toast(`Added “${formNo.value.trim()}”. It will be introduced in your next session.`, { icon: '➕' });
+              toast(`Added “${formNo.value.trim()}”.`, { icon: '➕' });
               sfx.tap(); haptic(8);
             } else toast('Already in your deck.');
             m.close(); onChange?.();

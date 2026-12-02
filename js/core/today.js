@@ -32,7 +32,7 @@ export function todayPlan(now = Date.now()) {
   // Speaking: a role-play from the most recent unit you've finished.
   const finished = UNITS.filter((u) => lesson(u.id).done);
   const rpUnit = finished[finished.length - 1] ?? unit;
-  // Missed role-play lines that come back after 15 minutes keep "Speak" open until they're right.
+  // Missed role-play lines that come back after 15 minutes keep "Conversation" open until they're right.
   const retryId = Object.keys(s.roleplays).find((id) => s.roleplays[id]?.retry);
   const retryUnit = retryId && UNITS.find((u) => u.id === retryId);
   const retry = retryUnit && s.roleplays[retryId].retry;
@@ -59,13 +59,13 @@ export function todayPlan(now = Date.now()) {
       cta: `Read: ${story.title}`, sub: 'A short story you’ll mostly understand',
     },
     {
-      id: 'speak', icon: '🗣️', label: 'Speak', done: spokeToday,
+      id: 'speak', icon: '🗣️', label: 'Conversation', done: spokeToday,
       ...(retry ? {
         href: retryHref, note: retryUnit.roleplay.title, cta: `Retry: ${retryUnit.roleplay.title}`,
         sub: retry.due > now ? `Missed lines are ready at ${clock(retry.due)}` : 'Type the lines you missed again',
       } : {
         href: `#/roleplay/${rpUnit.id}`, note: rpUnit.roleplay.title,
-        cta: `Speak: ${rpUnit.roleplay.title}`, sub: 'A short role-play. Say every answer out loud',
+        cta: `Conversation: ${rpUnit.roleplay.title}`, sub: 'A short role-play: type your part',
       }),
     },
   ];

@@ -34,7 +34,6 @@ function streakPop({ streak, week }) {
       h('div.streak-label', streak === 1 ? 'day streak. Day one!' : 'day streak!'),
       h('div.week.pop-week', ...week.map((d, i) => h('div.day', { class: `${d.xp >= 10 ? 'on' : d.frozen ? 'frozen' : ''} ${i === week.length - 1 ? 'today' : ''}` },
         h('span', DAY_NAMES[new Date(d.k + 'T12:00').getDay()])))),
-      h('p.small.muted', streak === 1 ? 'Come back tomorrow to make it two.' : 'Come back tomorrow to keep the fire going.'),
       h('button.btn.primary', { type: 'button', onclick: close }, 'Fortsett ▸')));
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('show'));
@@ -57,12 +56,11 @@ export function nextStepBlock(except = null) {
     update(() => { getGame().dayDone = today; });
     setTimeout(() => {
       confetti(140); sfx.dayDone(); haptic([20, 40, 20, 40, 60]);
-      toast(h('span', h('b', 'Dagens plan er fullført! 🎉'), h('br'), h('span.small', 'Everything for today is done. Extra practice is a bonus.')), { icon: '🏁', kind: 'gold', ms: 4500 });
+      toast(h('span', h('b', 'Dagens plan er fullført! 🎉'), h('br'), h('span.small', 'Everything for today is done.')), { icon: '🏁', kind: 'gold', ms: 4500 });
     }, 300);
   }
   return add(h('div.card.day-done.stack.center-col'),
     h('div.big-emoji', '🏁'),
     h('div.strong', 'Today’s plan is complete!'),
-    h('p.small.muted', 'Come back tomorrow to keep your streak. Anything more today is a bonus.'),
     h('a.btn', { href: '#/' }, 'Back to Today'));
 }

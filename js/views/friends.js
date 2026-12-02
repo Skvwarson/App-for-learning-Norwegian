@@ -63,7 +63,7 @@ export function friendsView(root) {
         h('div.duel-bar', h('div.duel-me', { style: { width: `${(a / total) * 100}%`, background: colorFor(me.name) } }), h('div.duel-them', { style: { background: colorFor(rival.name) } })));
     }),
     h('p.duel-msg', me.xpWeek >= rival.xpWeek
-      ? `🏆 You're ahead by ${me.xpWeek - rival.xpWeek} XP this week. Keep it up!`
+      ? `🏆 You're ahead by ${me.xpWeek - rival.xpWeek} XP this week.`
       : `📣 ${rival.name} is ${rival.xpWeek - me.xpWeek} XP ahead this week. About ${Math.max(1, Math.ceil((rival.xpWeek - me.xpWeek) / 120))} short session${Math.ceil((rival.xpWeek - me.xpWeek) / 120) > 1 ? 's' : ''} to catch up.`));
 
   // This week, day by day: one chart, each player's bar side by side per day.

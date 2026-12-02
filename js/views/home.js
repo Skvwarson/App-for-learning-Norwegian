@@ -38,7 +38,6 @@ export function homeView(root) {
     : h('div.stack.center-col.all-done',
       h('div.done-badge', icon('check', 30)),
       h('div.strong', 'Done for today!'),
-      h('p.small.muted', 'Come back tomorrow to keep your streak.'),
       h('a.btn.ghost', { href: '#/review/quick' }, 'Practise a bit more'));
 
   const unit = currentUnit();
@@ -55,7 +54,7 @@ export function homeView(root) {
   add(root, h('div.home.stack',
     h('div.page-head',
       h('h1', `${greeting()}${name ? `, ${name}` : ''}!`),
-      h('p.muted', st ? `${st}-day streak. Keep it going!` : 'About 10 minutes a day is all it takes.')),
+      h('p.muted', st ? `${st}-day streak` : 'About 10 minutes a day')),
     h('div.card.today-card',
       h('div.row.between', h('div.kicker', 'Today'), h('span.small.muted', `${doneCount}/${plan.length} done`)),
       steps,

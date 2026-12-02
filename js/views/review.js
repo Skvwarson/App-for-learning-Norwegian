@@ -115,7 +115,7 @@ export function reviewView(root, params = {}) {
       card.note ? h('div.small.muted', card.note) : null,
       card.ex?.no ? h('div.face-ex', h('div.no', tappable(card.ex.no, { mark: false })), card.ex.en ? h('div.small.muted', card.ex.en) : null) : null,
       h('div.row.center', speakBtn(card.no)),
-      h('p.small.muted', 'Say it out loud once. It’ll come back in a minute for you to recall.'),
+      h('p.small.muted', 'It comes back in a minute for you to recall.'),
       h('button.btn.primary.big', { onclick: go }, 'Got it ▸')));
     if (settings().autoplay) speak(card.no, { wait: true });
     function go() { markSeen(card.id); doneIds.add(card.id); show(); }
@@ -293,11 +293,11 @@ export function reviewView(root, params = {}) {
       add(stage, h('div.stack.center-col',
         h('div.big-emoji', '🌿'),
         h('h2', 'All caught up!'),
-        h('p', fresh.learning.length ? 'Some cards are waiting a few minutes to be spaced out. Come back soon.' : 'No reviews due right now. That’s spacing working for you.'),
+        h('p', fresh.learning.length ? 'Some cards come back in a few minutes.' : 'No reviews due right now.'),
         nextStepBlock('reviews'),
         h('div.row.wrap.center',
           h('a.btn', { href: '#/read' }, '📖 Read'),
-          h('a.btn', { href: '#/speak' }, '🗣️ Speak'),
+          h('a.btn', { href: '#/speak' }, '🗣️ Role-plays'),
           h('a.btn', { href: '#/' }, 'Home'))));
       return;
     }
@@ -324,7 +324,7 @@ export function reviewView(root, params = {}) {
         h('div.stat', h('div.stat-n', `×${combo.best}`), h('div.stat-l', 'best combo')),
         h('div.stat', h('div.stat-n', `${mins}m`), h('div.stat-l', 'time'))),
       h('div.card.stack.tight', h('div.small.muted', `Daily goal: ${todayXp()} / ${dailyGoal()} XP`), progressBar(goalPct, 'gold', { animate: true })),
-      h('p.small.muted', `Every card you just recalled is now scheduled further out. Tomorrow: ~${fc} reviews.`),
+      h('p.small.muted', `Tomorrow: ~${fc} reviews.`),
       // Momentum: either more of the same, or straight on to the next part of today's plan.
       remaining
         ? h('button.btn.primary.big.cta', { onclick: () => navigate('#/review') }, h('span', `Keep going ▸`), h('span.cta-sub', `${remaining} more cards are ready`))

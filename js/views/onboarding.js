@@ -29,7 +29,7 @@ export function maybeOnboard() {
   m = modal(h('div.onboard.stack',
     h('div.big-emoji', '🇳🇴'),
     h('h2', 'Welcome to Norsk Nå'),
-    h('p', 'Learn to speak Norwegian in about 10 minutes a day. Press one button, and the app does the rest.'),
+    h('p', 'About 10 minutes a day. Press Start and the app takes you through it.'),
     h('label.small.muted', 'What’s your first name?'),
     h('input.input#ob-name', { value: name, placeholder: 'Your first name', oninput: (e) => { name = e.target.value; } }),
     h('button.btn.primary.big', { onclick: start }, 'Continue'),
@@ -57,7 +57,6 @@ function planForm(data, onSave, saveLabel) {
   if (!CUES.includes(data.cue)) { cueSel.value = '__custom'; custom.hidden = false; custom.value = data.cue; }
   return [
     h('h2', 'Daily reminder'),
-    h('p.small.muted', 'Tie Norwegian to something you already do every day. It’s the easiest way to never forget.'),
     h('div.plan-sentence', 'After I ', cueSel, custom, ' I will practise Norwegian.'),
     h('label.small.muted', 'Around what time?'),
     h('input.input', { type: 'time', value: data.time, onchange: (e) => { data.time = e.target.value; } }),
@@ -72,5 +71,5 @@ export function openPlanModal() {
   const g = getGame();
   const data = { cue: g.plan?.cue || CUES[0], time: g.plan?.time || '08:00', goal: settings().dailyGoalXp };
   let m;
-  m = modal(h('div.stack', ...planForm(data, () => { setPlan({ cue: data.cue, time: data.time, minutes: Math.round(data.goal / 10) }); m.close(); toast('Plan saved. See you then!', { icon: '✅' }); navigate('#/'); }, 'Save plan')));
+  m = modal(h('div.stack', ...planForm(data, () => { setPlan({ cue: data.cue, time: data.time, minutes: Math.round(data.goal / 10) }); m.close(); toast('Reminder saved.', { icon: '✅' }); navigate('#/'); }, 'Save plan')));
 }
