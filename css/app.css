@@ -868,3 +868,10 @@ html, body { overscroll-behavior: none; }
 @keyframes waitPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .waiting-avatar { animation: none; } }
 .race-mini-row.waiting { opacity: .8; }
+
+/* Cards are 70 % opaque, so the background glow and grain show softly through.
+   (Pop-ups, menus and pinned bars stay solid.) */
+:root { --card-bg: color-mix(in srgb, var(--surface) 70%, transparent); }
+.card, .list-card, .tl-list, .line, .word-card, .stat, .race-row, .word-rows, .card-face { background: var(--card-bg); }
+.card.tip { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.unit-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--card-bg)), var(--card-bg) 65%); }
