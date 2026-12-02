@@ -48,7 +48,7 @@ async function tapAllTiles(page) {
   const u1 = U[0];
   const byEn = new Map(u1.words.map((w) => [w.en, w.no]));
   for (let chunk = 0; chunk < 10; chunk++) {
-    const ready = await page.$('text=I’m ready – test me ▸');
+    const ready = await page.$('text=I’m ready, test me ▸');
     if (!ready) break;
     if (chunk === 0) await shot('05-words-study');
     await ready.click();
@@ -66,7 +66,7 @@ async function tapAllTiles(page) {
       if (!clicked) { log('no match for', en); await btns[0].click(); }
       if (chunk === 0 && q === 0) await shot('06-words-quiz');
       await page.waitForTimeout(1100);
-      if (await page.$('text=I’m ready – test me ▸') || await page.$('text=Next: grammar ▸')) break;
+      if (await page.$('text=I’m ready, test me ▸') || await page.$('text=Next: grammar ▸')) break;
     }
   }
   log('words ok');
