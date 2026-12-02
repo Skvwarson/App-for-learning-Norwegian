@@ -4,6 +4,7 @@ import { load, subscribe, settings, getState } from './core/store.js';
 import { route, start, navigate, current, render } from './ui/router.js';
 import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx } from './ui/dom.js';
 import { icon } from './ui/icons.js';
+import { avatarFace } from './ui/components.js';
 import * as G from './core/gamify.js';
 import { homeView } from './views/home.js';
 import { learnView } from './views/learn.js';
@@ -61,14 +62,13 @@ const TABS = [
 function renderChrome() {
   const top = $('#topbar'), tabs = $('#tabbar');
   const st = G.streak();
-  const name = getState().settings.name || '';
   const path = current();
   add(clear(top),
     h('a.brand', { href: '#/' }, h('span.flag', { 'aria-hidden': 'true' }), h('span', 'Norsk ', h('b', 'Nå'))),
     h('div.top-right',
       h('a.chip-streak', { href: '#/me', title: `${st}-day streak`, class: st ? 'on' : '' }, icon('flame', 18), h('b', String(st))),
       h('a.avatar-btn', { href: '#/me', 'aria-label': 'Profile', class: /^\/(me|progress|words|settings|account)/.test(path) ? 'active' : '' },
-        name ? h('span', name.charAt(0).toUpperCase()) : icon('user', 18))));
+        avatarFace(getState().settings, 18))));
   renderTabs(tabs, path);
   requestAnimationFrame(() => document.documentElement.style.setProperty('--topbar-h', `${top.offsetHeight}px`));
 }

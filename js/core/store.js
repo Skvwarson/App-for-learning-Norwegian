@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dailyGoalXp: 100,       // daily XP goal (≈10 min); small goals make the habit easy
   theme: 'auto',
   name: '',
+  photo: '',              // profile photo: a small square JPEG data URL (or empty)
   sound: true,
   haptics: true,
   autoAdvance: true,      // flow: correct typed answers move on by themselves

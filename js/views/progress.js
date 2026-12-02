@@ -7,6 +7,7 @@ import { levelInfo, streak, activity, readiness, xpForLevel } from '../core/gami
 import { UNITS, lesson } from '../core/course.js';
 import { getState } from '../core/store.js';
 import { account, cloudConfigured } from '../core/cloud.js';
+import { avatarFace } from '../ui/components.js';
 
 export function progressView(root) {
   const lv = levelInfo();
@@ -76,7 +77,7 @@ export function meView(root) {
     h('div.list-main', h('div.strong', label), sub ? h('div.small.muted', sub) : null), icon('chevron', 20, 'muted'));
   add(root, h('div.stack.me',
     h('div.me-head',
-      h('div.me-avatar', name ? name.charAt(0).toUpperCase() : icon('user', 34)),
+      h('div.me-avatar', avatarFace(getState().settings, 34)),
       h('div', h('h1', name || 'You'), h('div.muted', `Level ${lv.level} · ${lv.titleEn}`))),
     h('div.card.stack.tight',
       h('div.row.between.small', h('span.muted', `Level ${lv.level}`), h('span.muted', `${lv.span - lv.into} XP to level ${lv.level + 1}`)),
@@ -89,5 +90,5 @@ export function meView(root) {
       cloudConfigured() ? row('#/account', 'cloud', 'Account', account()?.email ?? 'Sign in to sync your devices and race a friend') : null,
       row('#/progress', 'chart', 'Progress', 'Your activity, memory and readiness'),
       row('#/words', 'words', 'My words', 'Every word you’re learning'),
-      row('#/settings', 'settings', 'Settings', 'Name, voice, sound, backup'))));
+      row('#/settings', 'settings', 'Settings', 'Name, photo, voice, sound, backup'))));
 }

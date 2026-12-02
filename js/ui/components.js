@@ -9,6 +9,7 @@ import { addCard, wordStatus, knowledgeMap, markKnown, previewRatings, lemmaKey 
 import { formatDelay } from '../core/fsrs.js';
 import { getGame, unlock } from '../core/gamify.js';
 import { update } from '../core/store.js';
+import { icon } from './icons.js';
 
 export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
   type: 'button', title: 'Listen', 'aria-label': 'Listen',
@@ -174,3 +175,29 @@ export function posHint(card) {
 
 export function htmlSafe(s) { return escapeHtml(s); }
 export { words, lemmaKey };
+
+/** What goes inside a round avatar: your photo, else your initial, else a person icon. */
+export function avatarFace({ name = '', photo = '' } = {}, iconSize = 18) {
+  if (photo) return h('img', { src: photo, alt: '' });
+  return name ? h('span', name.charAt(0).toUpperCase()) : icon('user', iconSize);
+}
+
+/** A picked image file → a small square JPEG data URL (centre crop, `size` px). */
+export function photoFromFile(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as a photo.')); };
+    img.src = url;
+  });
+}

@@ -9,6 +9,7 @@ import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
 import { account, cloudConfigured, resetCloud } from '../core/cloud.js';
+import { avatarFace, photoFromFile } from '../ui/components.js';
 
 const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
 
@@ -49,13 +50,34 @@ export function settingsView(root) {
   const retLabel = h('b', `${Math.round(s.retention * 100)}%`);
   const volLabel = h('b', `${Math.round((s.volume ?? 1) * 100)}%`);
   const fxLabel = h('b', `${Math.round((s.sfxVolume ?? 0.7) * 100)}%`);
+  // Profile photo: cropped to a square and shrunk to 256 px, kept with your settings.
+  const photoPreview = h('div.photo-preview');
+  const photoRemove = h('button.btn.ghost.small', { type: 'button', onclick: () => { set('photo', ''); drawPhoto(); } }, 'Remove');
+  const photoBtn = h('button.btn.small', { type: 'button', onclick: () => photoIn.click() });
+  const drawPhoto = () => {
+    add(clear(photoPreview), avatarFace(settings(), 26));
+    photoRemove.hidden = !settings().photo;
+    photoBtn.textContent = settings().photo ? 'Change photo' : 'Upload photo';
+  };
+  const photoIn = h('input', {
+    type: 'file', accept: 'image/*', hidden: true,
+    onchange: async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { set('photo', await photoFromFile(f)); drawPhoto(); } catch (err) { toast(err.message, { kind: 'warn' }); }
+    },
+  });
+  drawPhoto();
   let previewDir = 1; // page-change previews alternate right / left
 
   add(root, h('div.stack.settings',
     h('a.back-link.sticky-back', { href: '#/me' }, '‹ Me'),
     h('div.page-head', h('h1', 'Settings')),
     h('div.card.stack',
-      field('Your name', h('input.input', { value: s.name, onchange: (e) => set('name', e.target.value.trim()) })),
+      field('Your name', h('input.input', { value: s.name, onchange: (e) => { set('name', e.target.value.trim()); drawPhoto(); } })),
+      h('div.field', h('span.field-label', 'Photo'),
+        h('div.photo-row', photoPreview,
+          photoBtn,
+          photoRemove, photoIn)),
       field('Appearance', themeSeg),
       h('button.btn.ghost', { type: 'button', onclick: openPlanModal }, 'Daily reminder'),
       h('button.btn.ghost', { type: 'button', onclick: () => { navigate('#/'); setTimeout(() => startTour(), 450); } }, 'Show the tutorial again')),
