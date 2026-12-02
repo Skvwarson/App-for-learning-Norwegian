@@ -5,6 +5,8 @@ import { update, settings } from '../core/store.js';
 import { getGame, setPlan, planIcs } from '../core/gamify.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
+import { cloudConfigured } from '../core/cloud.js';
+import { openAccountModal } from './account.js';
 
 const CUES = ['have my morning coffee', 'sit down on the bus/train', 'eat lunch', 'get home from work', 'brush my teeth at night'];
 
@@ -30,7 +32,22 @@ export function maybeOnboard() {
     h('p', 'Learn to speak Norwegian in about 10 minutes a day. Press one button, and the app does the rest.'),
     h('label.small.muted', 'What’s your first name?'),
     h('input.input#ob-name', { value: name, placeholder: 'Your first name', oninput: (e) => { name = e.target.value; } }),
-    h('button.btn.primary.big', { onclick: start }, 'Continue')), { dismissable: false });
+    h('button.btn.primary.big', { onclick: start }, 'Continue'),
+    cloudConfigured() ? h('button.link.center', { type: 'button', onclick: () => openAccountModal({ onDone: signedIn }) }, 'I already have an account') : null),
+  { dismissable: false });
+
+  // Signed in on a new device: the account's progress has arrived, so skip the welcome.
+  function signedIn() {
+    if (getGame().onboarded) {
+      m.close();
+      navigate('#/');
+      if (!getGame().toured) setTimeout(() => startTour(), 500);
+      return;
+    }
+    name = settings().name || name;
+    const input = m.box.querySelector('#ob-name');
+    if (input) input.value = name;
+  }
 }
 
 function planForm(data, onSave, saveLabel) {

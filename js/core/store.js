@@ -28,6 +28,9 @@ function freshState() {
   return {
     version: 1,
     createdAt: Date.now(),
+    updatedAt: 0,    // last change on any device (for syncing with an account)
+    settingsAt: 0,   // last settings change
+    deleted: {},     // cardId -> when it was deleted (so syncing doesn't bring it back)
     cards: {},       // id -> card
     known: {},       // lemma -> true ("I already know this", counts for coverage)
     lessons: {},     // unitId -> { step, done, completedAt }
@@ -83,9 +86,23 @@ export function save(immediate = false) {
 
 export function update(fn) {
   const s = getState();
+  const before = JSON.stringify(s.settings);
   fn(s);
+  s.updatedAt = Date.now();
+  if (JSON.stringify(s.settings) !== before) s.settingsAt = s.updatedAt;
   save();
-  for (const l of listeners) { try { l(s); } catch (e) { console.error(e); } }
+  notify(s);
+}
+
+function notify(s, info) {
+  for (const l of listeners) { try { l(s, info); } catch (e) { console.error(e); } }
+}
+
+/** Swap in a whole new state (progress merged from your account). Listeners get { remote: true }. */
+export function replaceState(next) {
+  state = { ...freshState(), ...next, settings: { ...DEFAULT_SETTINGS, ...(next.settings || {}) } };
+  save(true);
+  notify(state, { remote: true });
 }
 
 export function subscribe(fn) {
@@ -142,14 +159,16 @@ export function importData(json) {
   const incoming = parsed.state ?? parsed;
   if (!incoming || typeof incoming.cards !== 'object') throw new Error('This file does not look like a Norsk Nå backup.');
   state = { ...freshState(), ...incoming, settings: { ...DEFAULT_SETTINGS, ...(incoming.settings || {}) } };
+  state.updatedAt = state.settingsAt = Date.now();
   save(true);
-  for (const l of listeners) l(state);
+  notify(state);
 }
 
 export function resetAll() {
   state = freshState();
+  state.updatedAt = state.settingsAt = Date.now();
   save(true);
-  for (const l of listeners) l(state);
+  notify(state, { reset: true });
 }
 
 // Never lose the last answer when the app is closed.

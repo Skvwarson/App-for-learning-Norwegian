@@ -875,3 +875,16 @@ html, body { overscroll-behavior: none; }
 .card, .list-card, .tl-list, .line, .word-card, .stat, .race-row, .word-rows, .card-face { background: var(--card-bg); }
 .card.tip { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .unit-hero { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--card-bg)), var(--card-bg) 65%); }
+
+/* Account */
+.acct-msg:empty { display: none; }
+.acct-msg { margin: 0; }
+.acct-msg.bad { color: var(--bad); font-weight: 600; }
+.acct-msg.good { color: var(--ok); font-weight: 600; }
+.acct-form .row.between { align-items: flex-start; gap: 8px; }
+.acct-form .row.between > p { margin: 0; flex: 1 1 200px; }
+.acct-why { display: flex; flex-direction: column; gap: 8px; font-weight: 650; }
+.acct-why .row { gap: 10px; align-items: center; flex-wrap: nowrap; }
+.acct-why .ico { color: var(--accent); flex: none; }
+.acct-email { overflow-wrap: anywhere; }
+.race-waiting .btn { margin-top: 6px; align-self: flex-start; }

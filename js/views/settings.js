@@ -8,11 +8,13 @@ import { APP_VERSION } from '../core/version.js';
 import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
+import { account, cloudConfigured, resetCloud } from '../core/cloud.js';
 
 const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
 
 export function settingsView(root) {
   const s = settings();
+  const acct = account();
   const set = (k, v) => update((st) => { st.settings[k] = v; });
   const field = (label, control, help) => h('label.field', h('span.field-label', label), control, help ? h('span.small.muted', help) : null);
   const toggle = (k, label) => h('label.toggle-row', h('span', label), h('input.switch', { type: 'checkbox', checked: !!s[k], onchange: (e) => set(k, e.target.checked) }));
@@ -95,10 +97,20 @@ export function settingsView(root) {
         toggle('autoAdvance', 'Move on automatically after a correct answer'))),
     h('div.card.stack',
       h('div.kicker', 'Your data'),
-      h('p.small.muted', 'Progress is saved on this device. A backup moves it to another one.'),
+      h('p.small.muted', acct
+        ? h('span', 'Progress is saved on this device and synced to your account (', h('a', { href: '#/account' }, acct.email), ').')
+        : cloudConfigured()
+          ? h('span', 'Progress is saved on this device. ', h('a', { href: '#/account' }, 'Sign in'), ' to have it on all your devices, or move it with a backup.')
+          : 'Progress is saved on this device. A backup moves it to another one.'),
       h('div.row.wrap',
         h('button.btn', { type: 'button', onclick: () => download(`norsk-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json') }, 'Download backup'),
         h('button.btn', { type: 'button', onclick: () => fileIn.click() }, 'Restore backup'), fileIn),
-      h('button.btn.ghost.danger', { type: 'button', onclick: async () => { if (await confirmModal('Delete ALL progress on this device? This cannot be undone.', { ok: 'Delete everything', danger: true })) { resetAll(); location.hash = '#/'; location.reload(); } } }, 'Reset everything')),
+      h('button.btn.ghost.danger', { type: 'button', onclick: async () => {
+        const where = acct ? 'on this device AND in your account' : 'on this device';
+        if (!(await confirmModal(`Delete ALL progress ${where}? This cannot be undone.`, { ok: 'Delete everything', danger: true }))) return;
+        resetAll();
+        if (acct) { try { await resetCloud(); } catch (e) { toast('Couldn’t reset your account copy. Try again when online.', { kind: 'warn' }); return; } }
+        location.hash = '#/'; location.reload();
+      } }, 'Reset everything')),
     h('p.small.muted.center', `Norsk Nå · version ${APP_VERSION}`)));
 }

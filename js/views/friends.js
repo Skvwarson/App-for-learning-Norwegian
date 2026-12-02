@@ -2,6 +2,7 @@
 
 import { h, add, clear, progressBar } from '../ui/dom.js';
 import { raceSnapshot, raceFeed } from '../core/social.js';
+import { account, cloudConfigured } from '../core/cloud.js';
 
 const COLORS = ['#ba0c2f', '#00205b', '#23845a', '#b7790a', '#7a3db8', '#0f7c8c'];
 const colorFor = (name) => COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
@@ -87,12 +88,24 @@ export function friendsView(root) {
   add(root, h('div.stack',
     h('div.page-head', h('h1', 'The race'), h('p.muted', 'Who learns more Norwegian this week?')),
     tabs, board,
-    waiting ? h('div.card.race-waiting',
-      h('div.waiting-avatar', '?'),
-      h('div.stack.tight',
-        h('div.strong', 'Waiting for your friend…'),
-        h('div.small.muted', 'Once they make an account and join, their progress shows up here and the race begins.'))) : null,
+    waiting ? waitingCard() : null,
     duel, weekCard,
     feed.length ? h('div.card.stack', h('div.kicker', '📣 Latest'),
       ...feed.map((f) => h('div.feed-row', h('span.feed-icon', f.icon), h('span', f.text), h('span.small.muted', ago(f.at, now))))) : null));
+}
+
+/** The empty spot: sign in first, then wait for the friend to make an account. */
+function waitingCard() {
+  const signedIn = !!account();
+  const text = !cloudConfigured()
+    ? 'Once accounts are switched on and your friend joins, their progress shows up here.'
+    : signedIn
+      ? 'Once your friend makes an account in Norsk Nå (on their own phone), their progress shows up here and the race begins.'
+      : 'Sign in so your friend can see you, and their real progress shows up here.';
+  return h('div.card.race-waiting',
+    h('div.waiting-avatar', '?'),
+    h('div.stack.tight',
+      h('div.strong', 'Waiting for your friend…'),
+      h('div.small.muted', text),
+      cloudConfigured() && !signedIn ? h('a.btn.primary', { href: '#/account' }, 'Sign in or create an account') : null));
 }

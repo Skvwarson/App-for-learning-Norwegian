@@ -72,7 +72,7 @@ export function editCard(id, patch) {
 }
 
 export function deleteCard(id) {
-  update((s) => { delete s.cards[id]; });
+  update((s) => { delete s.cards[id]; s.deleted ??= {}; s.deleted[id] = Date.now(); });
 }
 
 /** Mark a new card as introduced (shown with its meaning), it comes back shortly for a real recall attempt. */

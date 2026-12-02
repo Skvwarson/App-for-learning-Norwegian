@@ -6,6 +6,7 @@ import { deckStats, forecast, knowledgeMap } from '../core/deck.js';
 import { levelInfo, streak, activity, readiness, xpForLevel } from '../core/gamify.js';
 import { UNITS, lesson } from '../core/course.js';
 import { getState } from '../core/store.js';
+import { account, cloudConfigured } from '../core/cloud.js';
 
 export function progressView(root) {
   const lv = levelInfo();
@@ -85,6 +86,7 @@ export function meView(root) {
       h('div.stat', h('div.stat-n', String(known)), h('div.stat-l', 'words known')),
       h('div.stat', h('div.stat-n', `${unitsDone}/${UNITS.length}`), h('div.stat-l', 'units'))),
     h('div.list-card',
+      cloudConfigured() ? row('#/account', 'cloud', 'Account', account()?.email ?? 'Sign in to sync your devices and race a friend') : null,
       row('#/progress', 'chart', 'Progress', 'Your activity, memory and readiness'),
       row('#/words', 'words', 'My words', 'Every word you’re learning'),
       row('#/settings', 'settings', 'Settings', 'Name, voice, sound, backup'))));

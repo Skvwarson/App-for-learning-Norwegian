@@ -5,6 +5,7 @@ import { h, ring, add } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { todayPlan } from '../core/today.js';
 import { raceSnapshot } from '../core/social.js';
+import { account, cloudConfigured } from '../core/cloud.js';
 import { currentUnit, lesson, unitMastery, UNITS } from '../core/course.js';
 import { streak, todayXp } from '../core/gamify.js';
 import { settings } from '../core/store.js';
@@ -77,7 +78,7 @@ function raceCard() {
       h('div.race-mini',
         h('div.race-mini-row.me', h('span.race-mini-rank', '1'), h('span.strong', 'You'), h('span.race-mini-xp', `${me.xpWeek} XP`)),
         h('div.race-mini-row.waiting', h('span.race-mini-rank', '?'), h('span.muted', 'Waiting for your friend…'), h('span'))),
-      h('div.small.muted', 'Your friend shows up here once they’ve joined.'));
+      h('div.small.muted', cloudConfigured() && !account() ? 'Sign in to race your friend.' : 'Your friend shows up here once they’ve joined.'));
   }
   const ranked = [...players].sort((a, b) => b.xpWeek - a.xpWeek);
   const leader = ranked[0];
