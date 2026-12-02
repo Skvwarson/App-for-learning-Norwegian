@@ -860,3 +860,11 @@ html, body { overscroll-behavior: none; }
 /* Streak chip: slightly see-through so the glow behind shows */
 .chip-streak { background: color-mix(in srgb, var(--surface) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .chip-streak.on { background: color-mix(in srgb, #e8590c 10%, color-mix(in srgb, var(--surface) 50%, transparent)); }
+
+/* Race: the empty spot until the friend joins */
+.race-waiting { display: flex; align-items: center; gap: 14px; border-style: dashed; }
+.waiting-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 2px dashed var(--border); color: var(--muted); font-weight: 850; animation: waitPulse 2.4s ease-in-out infinite; }
+@keyframes waitPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .waiting-avatar { animation: none; } }
+.race-mini-row.waiting { opacity: .8; }
