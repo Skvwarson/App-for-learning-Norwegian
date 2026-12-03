@@ -20,6 +20,7 @@ import { friendsView } from './views/friends.js';
 import { settingsView } from './views/settings.js';
 import { accountView } from './views/account.js';
 import { initCloud, onCloud } from './core/cloud.js';
+import { APP_VERSION } from './core/version.js';
 import { maybeOnboard } from './views/onboarding.js';
 import { onVoiceProblem, deviceTip } from './core/speech.js';
 import { queueCelebration, flushCelebrations } from './ui/celebrate.js';
@@ -250,7 +251,26 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !loc
     else if (!pendingReload) { pendingReload = true; addEventListener('hashchange', reloadWhenIdle); }
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadWhenIdle(); });
-  navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => { /* offline support is optional */ });
+  const reg = navigator.serviceWorker.register('./sw.js');
+  reg.then((r) => r.update()).catch(() => { /* offline support is optional */ });
+
+  // On iPhone an app added to the Home Screen is usually resumed, not restarted, so it would
+  // never look for updates. Each time it comes back to the front (at most once a minute),
+  // ask whether a newer version is online; if so, switch to it (never mid-lesson).
+  let lastCheck = Date.now();
+  const checkForUpdate = async () => {
+    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - lastCheck < 60_000) return;
+    lastCheck = Date.now();
+    reg.then((r) => r.update()).catch(() => {});
+    try {
+      const res = await fetch(`./js/core/version.js?check=${Date.now()}`, { cache: 'no-store' });
+      const online = (await res.text()).match(/APP_VERSION = '([^']+)'/)?.[1];
+      if (online && online !== APP_VERSION) reloadWhenIdle();
+    } catch { /* offline: try next time */ }
+  };
+  document.addEventListener('visibilitychange', checkForUpdate);
+  addEventListener('focus', checkForUpdate);
+  addEventListener('pageshow', checkForUpdate);
 }
 
 // Ask the browser to keep our data (prevents eviction on some platforms).
