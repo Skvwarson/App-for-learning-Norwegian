@@ -41,6 +41,19 @@ const ORIGIN = `http://app.localhost:${PORT}`;
   assert.equal(await version(), '56');
   console.log('✓ update picked up on the next visit');
 
+  // An app kept open (on iPhone a Home Screen app is resumed, not restarted) picks up
+  // a new version when it comes back to the front.
+  await page.goto(`${ORIGIN}/#/settings`);
+  await page.waitForSelector('text=/version 56/');
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '56'", "APP_VERSION = '57'"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v56", "norsk-na-v57"));
+  await page.evaluate(() => {
+    const now = Date.now; Date.now = () => now() + 5 * 60_000; // a few minutes later
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForSelector('text=/version 57/', { timeout: 10000 });
+  console.log('✓ an app left open updates when it comes back to the front');
+
   // Offline: the cached copy still works.
   await ctx.setOffline(true);
   await page.goto(`${ORIGIN}/#/learn`);
