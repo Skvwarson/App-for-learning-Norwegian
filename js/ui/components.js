@@ -182,22 +182,82 @@ export function avatarFace({ name = '', photo = '' } = {}, iconSize = 18) {
   return name ? h('span', name.charAt(0).toUpperCase()) : icon('user', iconSize);
 }
 
-/** A picked image file → a small square JPEG data URL (centre crop, `size` px). */
-export function photoFromFile(file, size = 256) {
+/**
+ * Picked image → a round preview you can drag (move) and pinch or slide (zoom), exactly as the
+ * avatar will look. Save → a small square JPEG data URL (`size` px); Cancel → null.
+ */
+export function editPhoto(file, size = 256) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const c = document.createElement('canvas');
-      c.width = c.height = size;
-      const ctx = c.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.85));
-    };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as a photo.')); };
+    img.onload = () => {
+      const S = 260;                                              // stage size in CSS px
+      const cover = S / Math.min(img.naturalWidth, img.naturalHeight);
+      let zoom = 1, x = 0, y = 0;                                 // x, y: image centre offset from stage centre
+      const pic = h('img.crop-img', { src: url, alt: '', draggable: false });
+      const stage = h('div.crop-stage', { style: { width: `${S}px`, height: `${S}px` } }, pic, h('div.crop-ring'));
+      const clamp = () => {
+        const w = img.naturalWidth * cover * zoom, hh = img.naturalHeight * cover * zoom;
+        x = Math.max(-(w - S) / 2, Math.min((w - S) / 2, x));
+        y = Math.max(-(hh - S) / 2, Math.min((hh - S) / 2, y));
+      };
+      const draw = () => {
+        clamp();
+        pic.style.width = `${img.naturalWidth * cover}px`;
+        pic.style.height = `${img.naturalHeight * cover}px`;
+        pic.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${zoom})`;
+      };
+      const slider = h('input.crop-zoom', {
+        type: 'range', min: 1, max: 4, step: 0.01, value: 1, 'aria-label': 'Zoom',
+        oninput: (e) => { zoom = Number(e.target.value); draw(); },
+      });
+      // One finger drags, two fingers pinch.
+      const pts = new Map();
+      let pinch = null;
+      stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = null; });
+      stage.addEventListener('pointermove', (e) => {
+        if (!pts.has(e.pointerId)) return;
+        const [px, py] = pts.get(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 1) { x += e.clientX - px; y += e.clientY - py; }
+        else if (pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          if (pinch) { zoom = Math.max(1, Math.min(4, zoom * d / pinch)); slider.value = zoom; }
+          pinch = d;
+        }
+        draw();
+      });
+      const up = (e) => { pts.delete(e.pointerId); pinch = null; };
+      stage.addEventListener('pointerup', up);
+      stage.addEventListener('pointercancel', up);
+      stage.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(1, Math.min(4, zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); slider.value = zoom; draw(); }, { passive: false });
+
+      let answered = false;
+      const finish = (v) => { if (answered) return; answered = true; URL.revokeObjectURL(url); resolve(v); m.close(); };
+      const save = () => {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const ctx = c.getContext('2d');
+        const k = size / S;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.translate(size / 2 + x * k, size / 2 + y * k);
+        ctx.scale(cover * zoom * k, cover * zoom * k);
+        ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+        finish(c.toDataURL('image/jpeg', 0.85));
+      };
+      const m = modal(h('div.stack.crop',
+        h('h3', 'Position your photo'),
+        h('p.small.muted', 'Drag to move. Pinch or use the slider to zoom.'),
+        stage,
+        h('div.crop-zoom-row', h('span.small.muted', '−'), slider, h('span.small.muted', '+')),
+        h('div.row.end',
+          h('button.btn.ghost', { type: 'button', onclick: () => finish(null) }, 'Cancel'),
+          h('button.btn.primary', { type: 'button', onclick: save }, 'Use photo'))),
+      { onClose: () => { if (!answered) { answered = true; URL.revokeObjectURL(url); resolve(null); } } });
+      draw();
+    };
     img.src = url;
   });
 }

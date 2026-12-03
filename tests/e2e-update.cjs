@@ -26,19 +26,19 @@ const ORIGIN = `http://app.localhost:${PORT}`;
 
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
-  assert.equal(await version(), '54');
-  console.log('✓ v54 installed and controlled by the service worker');
+  assert.equal(await version(), '55');
+  console.log('✓ v55 installed and controlled by the service worker');
 
-  // Publish "version 55": change the app and the service worker, as a real update does.
+  // Publish "version 56": change the app and the service worker, as a real update does.
   const vFile = path.join(DIR, 'js/core/version.js');
-  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '54'", "APP_VERSION = '55'"));
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '55'", "APP_VERSION = '56'"));
   const swFile = path.join(DIR, 'sw.js');
-  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v54", "norsk-na-v55"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v55", "norsk-na-v56"));
 
   // Next visit (online): the new version must show without clearing anything.
   await page.goto(`${ORIGIN}/`);
   await page.waitForTimeout(2500); // let the new worker install, activate and trigger the one-time reload
-  assert.equal(await version(), '55');
+  assert.equal(await version(), '56');
   console.log('✓ update picked up on the next visit');
 
   // Offline: the cached copy still works.
