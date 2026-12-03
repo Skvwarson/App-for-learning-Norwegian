@@ -3,7 +3,7 @@
 
 import { h, clear, sfx, haptic, confetti, add } from '../ui/dom.js';
 import { nextStepBlock, flushCelebrations } from '../ui/celebrate.js';
-import { tappable, speakBtn, answerInput, diffView } from '../ui/components.js';
+import { tappable, speakBtn, answerInput } from '../ui/components.js';
 import { normalize, foldDiacritics, similarity, levenshtein } from '../core/text.js';
 import { speak, stopSpeaking, preload } from '../core/speech.js';
 import { addXp, unlock, createCombo } from '../core/gamify.js';
@@ -45,6 +45,23 @@ export function judgeLine(given, line, name) {
 
 const RETRY_MS = 15 * 60_000;   // missed lines come back after 15 minutes
 const MAX_TRIES = 3;             // after three wrong tries the answer is shown
+
+/**
+ * Hint for a model answer. Level 1: only the first letter of each word ("J__ h____ A___.").
+ * Each further level spells out one more word from the start, but never more than half of them,
+ * so the full answer only ever appears after three wrong tries.
+ */
+const mask = (w) => w.replace(/(\p{L})(\p{L}*)/u, (_, a, b) => a + '_'.repeat(b.length));
+export function hintText(model, level) {
+  const ws = model.split(/\s+/).filter(Boolean);
+  let reveals = Math.min(Math.max(0, level - 1), maxHintLevel(model) - 1);
+  return ws.map((w) => {
+    if (mask(w) === w) return w;              // "I", "?" … nothing to hide
+    if (reveals > 0) { reveals--; return w; }
+    return mask(w);
+  }).join(' ');
+}
+export const maxHintLevel = (model) => 1 + Math.floor(model.split(/\s+/).filter((w) => mask(w) !== w).length / 2);
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** A role-play's pending retry of missed lines: { due, lines: [line indexes] } or null. */
@@ -105,10 +122,14 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         tries++;
         clear(fb);
         if (verdict !== 'wrong') {
-          if (tries === 1 && hintLevel === 0) { firstTry++; combo.hit(); }
+          const helped = hintLevel > 0;
+          if (tries === 1 && !helped) { firstTry++; combo.hit(); }
           sfx.correct(combo.value); haptic(10);
-          bubble('you', [h('div.no', v), verdict === 'almost' ? h('div.small.bubble-fix', 'Natural: ', model) : null]);
-          addXp((verdict === 'correct' ? 8 : 5) * combo.multiplier(), 'roleplay');
+          // A line answered with a hint isn't recalled yet: it comes back in the 15-minute retry.
+          if (helped) missed.push(k);
+          bubble('you', [h('div.no', v), verdict === 'almost' ? h('div.small.bubble-fix', 'Natural: ', model) : null,
+            helped ? h('div.small.bubble-miss', 'With a hint: comes back in 15 minutes') : null], helped ? 'hinted' : '');
+          addXp((helped ? 2 : verdict === 'correct' ? 8 : 5) * combo.multiplier(), 'roleplay');
           p++;
           setTimeout(step, 500);
           return;
@@ -116,7 +137,7 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         combo.miss(); sfx.wrong(); haptic([30, 30, 30]);
         if (tries < MAX_TRIES) {
           left.textContent = `${MAX_TRIES - tries} ${MAX_TRIES - tries === 1 ? 'try' : 'tries'} left`;
-          add(fb, h('div.bad', 'Not quite. Try again, or take a hint.'), h('div.small', 'Closest: ', diffView(v, model)));
+          add(fb, h('div.bad', 'Not quite. Try again.'));
           return;
         }
         // Third miss: show the answer, say it, remember the line for later.
@@ -128,16 +149,25 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         speak(model).then(() => { if (alive) setTimeout(() => { p++; step(); }, 700); });
       },
     });
-    const words = model.split(/\s+/);
+    const maxHint = maxHintLevel(model);
+    const hintBtn = h('button.btn.ghost.small.hint-btn', {
+      type: 'button',
+      onclick: () => {
+        hintLevel = Math.min(maxHint, hintLevel + 1);
+        hint.textContent = hintText(model, hintLevel);
+        hint.classList.add('no');
+        hintBtn.textContent = hintLevel >= maxHint ? 'No more hints' : 'One more word';
+        hintBtn.disabled = hintLevel >= maxHint;
+        hintNote.hidden = false;
+        inp.input.focus({ preventScroll: true });
+      },
+    }, '💡 Hint');
+    const hintNote = h('span.small.muted', { hidden: true }, 'This line comes back in 15 minutes.');
     add(controls,
       h('div.cue', h('span.cue-label', 'You'), line.cue),
       inp.el,
-      h('div.row.between',
-        h('button.btn.ghost.small', {
-          onclick: () => { hintLevel++; hint.textContent = '💡 ' + words.slice(0, Math.min(words.length, hintLevel * 2)).join(' ') + (hintLevel * 2 < words.length ? ' …' : ''); },
-        }, '💡 Hint'),
-        left),
-      hint, fb);
+      h('div.row.between', hintBtn, left),
+      hint, hintNote, fb);
   };
 
   const step = async () => {
@@ -170,7 +200,7 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         h('div.big-emoji', '⏳'),
         h('h3', `${missed.length} ${missed.length === 1 ? 'line' : 'lines'} to practise again`),
         h('div.pill.xp', `+${xp} XP`),
-        h('p', `Come back at ${clock(due)} and type ${missed.length === 1 ? 'it' : 'them'} again from memory. That gap is what makes it stick.`),
+        h('p', `Come back at ${clock(due)} and type ${missed.length === 1 ? 'it' : 'them'} again from memory.`),
         h('p.small.muted', 'This role-play counts as done once you get them right.'),
         h('a.btn.primary', { href: '#/' }, 'Back to Today')));
       return;
@@ -186,7 +216,6 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
       h('div.big-emoji', retry ? '✅' : pct >= 0.8 ? '🏆' : '🙌'),
       h('h3', retry ? 'All the missed lines are right now!' : `${firstTry} of ${youCount} answers on the first try`),
       h('div.pill.xp', `+${xp} XP`),
-      h('p.small.muted', 'Repeat role-plays a few days apart. Each time it gets more automatic.'),
       embedded ? null : nextStepBlock('speak'),
       h('div.row.wrap.center',
         onDone ? h('button.btn.primary', { onclick: onDone }, embedded ? 'Finish lesson ▸' : 'Done') : h('a.btn', { href: '#/speak' }, 'More role-plays'))));
@@ -207,7 +236,6 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
       h('div.big-emoji', '⏳'),
       h('h3', `${retry.lines.length} ${retry.lines.length === 1 ? 'line' : 'lines'} waiting for you`),
       h('p', 'Ready at ', h('b', clock(retry.due)), ' · in ', left),
-      h('p.small.muted', 'The short break is on purpose: recalling it after a gap is what moves it into memory.'),
       h('a.btn', { href: '#/' }, 'Back to Today')));
     tick();
     return () => { alive = false; clearTimeout(waitTimer); };

@@ -6,9 +6,9 @@ import { h } from './dom.js';
 import { update } from '../core/store.js';
 
 const STEPS = [
-  { sel: '.start-btn, .all-done', title: 'One button a day', text: 'Press Start and the app walks you through everything for today. That’s all you need to do.' },
-  { sel: '.today-steps', title: 'Today’s four steps', text: 'Review old words, learn new ones, read a short story, then speak in a role-play. Each one ticks off as you finish it.' },
-  { sel: '.chip-streak', title: 'Your streak', text: 'Days in a row with some Norwegian. A few minutes is enough to keep it going.' },
+  { sel: '.start-btn, .all-done', title: 'One button a day', text: 'Press Start and the app takes you through today’s steps.' },
+  { sel: '.today-steps', title: 'Today’s four steps', text: 'Review old words, learn new ones, read a short story, then a short conversation (role-play). Each one ticks off as you finish it.' },
+  { sel: '.chip-streak', title: 'Your streak', text: 'Days in a row with some Norwegian.' },
   { sel: '.race-card', title: 'The race', text: 'You against your friend: who learns more this week?' },
   { sel: '.tabbar', growTop: 30, title: 'Getting around', text: 'The page you’re on sits in the middle. Tap a side one and the menu spins round to it.' },
   { sel: '.avatar-btn', title: 'You', text: 'Your progress, your words and settings (volume, voice speed and backup).' },

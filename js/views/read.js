@@ -76,7 +76,7 @@ export function storyView(root, { id }) {
     h('div.small.muted', st.level),
     h('h1', st.title), covEl,
     h('div.row.wrap', playBtn, h('button.btn.ghost', { onclick: () => lines.querySelectorAll('.line-en').forEach((e) => e.classList.toggle('hidden')) }, 'Show/hide English')),
-    h('p.small.muted', 'Try to get the gist first. Tap only the words that stop you from understanding.'),
+    h('p.small.muted', 'Tap a word to see what it means.'),
     lines,
     h('button.btn.primary.big', {
       onclick: (e) => {
@@ -90,7 +90,7 @@ export function storyView(root, { id }) {
           h('div.big-emoji', '📖'),
           h('h2', 'Ferdig!'),
           h('div.pill.xp', `+${xp} XP`),
-          h('p.small.muted', `You read ${st.sentences.length} sentences of real Norwegian. Every story like this grows your vocabulary without flashcards.`),
+          h('p.small.muted', `${st.sentences.length} sentences read.`),
           nextStepBlock('story'),
           h('div.row.wrap.center', h('a.btn', { href: '#/read' }, '← All stories'), h('a.btn', { href: '#/' }, 'Home')));
         e.currentTarget.replaceWith(done);

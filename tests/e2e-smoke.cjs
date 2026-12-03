@@ -48,7 +48,7 @@ async function tapAllTiles(page) {
   const u1 = U[0];
   const byEn = new Map(u1.words.map((w) => [w.en, w.no]));
   for (let chunk = 0; chunk < 10; chunk++) {
-    const ready = await page.$('text=I’m ready – test me ▸');
+    const ready = await page.$('text=I’m ready, test me ▸');
     if (!ready) break;
     if (chunk === 0) await shot('05-words-study');
     await ready.click();
@@ -66,7 +66,7 @@ async function tapAllTiles(page) {
       if (!clicked) { log('no match for', en); await btns[0].click(); }
       if (chunk === 0 && q === 0) await shot('06-words-quiz');
       await page.waitForTimeout(1100);
-      if (await page.$('text=I’m ready – test me ▸') || await page.$('text=Next: grammar ▸')) break;
+      if (await page.$('text=I’m ready, test me ▸') || await page.$('text=Next: grammar ▸')) break;
     }
   }
   log('words ok');
@@ -92,8 +92,8 @@ async function tapAllTiles(page) {
   await page.click('text=Next: practice ▸');
   for (let i = 0; i < 24; i++) {
     // Wait until the next exercise (or the end of practice) is on screen.
-    await page.locator('.answer:not([disabled]), .tile-pool .tile').or(page.getByText('Next: speak ▸')).first().waitFor({ timeout: 8000 });
-    if (await page.$('text=Next: speak ▸')) break;
+    await page.locator('.answer:not([disabled]), .tile-pool .tile').or(page.getByText('Next: conversation ▸')).first().waitFor({ timeout: 8000 });
+    if (await page.$('text=Next: conversation ▸')) break;
     if (i === 1) await shot('08-practice');
     const inp = await page.$('.answer:not([disabled])');
     if (inp) { await inp.fill('hei'); await page.click('.answer-row .btn.primary'); }
@@ -106,7 +106,7 @@ async function tapAllTiles(page) {
     await page.click('text=Continue ▸');
   }
   log('practice ok');
-  await page.click('text=Next: speak ▸');
+  await page.click('text=Next: conversation ▸');
   const rp = u1.roleplay.lines.filter((l) => l.who === 'you');
   for (const [i, l] of rp.entries()) {
     await page.waitForSelector('.cue', { timeout: 20000 });
@@ -197,6 +197,36 @@ async function tapAllTiles(page) {
   await p2.waitForSelector('.today-card');
   await p2.waitForTimeout(600);
   await p2.screenshot({ path: `${SHOTS}/30-desktop-dark-home.png` });
+
+  // Profile photo: uploaded in Settings, shown round in the top bar.
+  await page.goto(BASE + '#/settings'); await page.waitForSelector('.photo-row');
+  await page.setInputFiles('.photo-row input[type=file]', 'icons/icon-512.png');
+  await page.waitForSelector('.avatar-btn img', { timeout: 3000 });
+  const photo = await page.evaluate(async () => (await import('/js/core/store.js')).settings().photo);
+  if (!/^data:image\/jpeg/.test(photo) || photo.length > 60000) throw new Error('photo not stored as a small JPEG');
+  log('profile photo ok');
+
+  // Phone (touch): after tapping answer 3, the next question's answer 3 must not look picked.
+  // iOS keeps :hover on whatever sits under the finger, so hover styles only apply on real pointers.
+  const phone = await browser.newContext({ ...require('playwright').devices['iPhone 13'] });
+  const p3 = await phone.newPage();
+  p3.on('pageerror', (e) => errors.push('phone pageerror: ' + e.message));
+  await p3.addInitScript(() => localStorage.getItem('norsk-na.v1') || localStorage.setItem('norsk-na.v1', JSON.stringify({ game: { onboarded: true, toured: true }, settings: { name: 'Alex', autoplay: false } })));
+  await p3.goto(BASE + '#/lesson/u01/words');
+  await p3.tap('text=I’m ready, test me ▸');
+  await p3.waitForSelector('.choice:not(:disabled)');
+  const q1 = await p3.textContent('.prompt-big');
+  await p3.locator('.choice').nth(2).tap();
+  await p3.waitForFunction((q) => document.querySelector('.prompt-big')?.textContent !== q && document.querySelector('.choice:not(:disabled)'), q1, { timeout: 6000 });
+  const cdp = await phone.newCDPSession(p3);
+  await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.choice' });
+  await cdp.send('CSS.forcePseudoState', { nodeId: nodeIds[2], forcedPseudoClasses: ['hover', 'active'] });
+  const looks = await p3.$$eval('.choice', (bs) => bs.map((b) => getComputedStyle(b).borderColor + getComputedStyle(b).backgroundColor));
+  if (looks[2] !== looks[0]) throw new Error('answer 3 still looks selected on the next question: ' + looks.join(' | '));
+  await p3.screenshot({ path: `${SHOTS}/31-phone-next-question.png` });
+  log('touch: next question starts clean');
 
   console.log('ERRORS:', JSON.stringify(errors, null, 1));
   await browser.close();

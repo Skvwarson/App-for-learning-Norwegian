@@ -1,9 +1,10 @@
 // App bootstrap: routes, top bar (streak · profile), three tabs, celebrations.
 
 import { load, subscribe, settings, getState } from './core/store.js';
-import { route, start, navigate, current } from './ui/router.js';
+import { route, start, navigate, current, render } from './ui/router.js';
 import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx } from './ui/dom.js';
 import { icon } from './ui/icons.js';
+import { avatarFace } from './ui/components.js';
 import * as G from './core/gamify.js';
 import { homeView } from './views/home.js';
 import { learnView } from './views/learn.js';
@@ -17,6 +18,8 @@ import { wordsView } from './views/words.js';
 import { progressView, meView } from './views/progress.js';
 import { friendsView } from './views/friends.js';
 import { settingsView } from './views/settings.js';
+import { accountView } from './views/account.js';
+import { initCloud, onCloud } from './core/cloud.js';
 import { maybeOnboard } from './views/onboarding.js';
 import { onVoiceProblem, deviceTip } from './core/speech.js';
 import { queueCelebration, flushCelebrations } from './ui/celebrate.js';
@@ -47,6 +50,7 @@ route('/progress', progressView);
 route('/friends', friendsView);
 route('/me', meView);
 route('/settings', settingsView);
+route('/account', accountView);
 
 // ---------- Chrome ----------
 const TABS = [
@@ -58,14 +62,13 @@ const TABS = [
 function renderChrome() {
   const top = $('#topbar'), tabs = $('#tabbar');
   const st = G.streak();
-  const name = getState().settings.name || '';
   const path = current();
   add(clear(top),
     h('a.brand', { href: '#/' }, h('span.flag', { 'aria-hidden': 'true' }), h('span', 'Norsk ', h('b', 'Nå'))),
     h('div.top-right',
       h('a.chip-streak', { href: '#/me', title: `${st}-day streak`, class: st ? 'on' : '' }, icon('flame', 18), h('b', String(st))),
-      h('a.avatar-btn', { href: '#/me', 'aria-label': 'Profile', class: /^\/(me|progress|words|settings)/.test(path) ? 'active' : '' },
-        name ? h('span', name.charAt(0).toUpperCase()) : icon('user', 18))));
+      h('a.avatar-btn', { href: '#/me', 'aria-label': 'Profile', class: /^\/(me|progress|words|settings|account)/.test(path) ? 'active' : '' },
+        avatarFace(getState().settings, 18))));
   renderTabs(tabs, path);
   requestAnimationFrame(() => document.documentElement.style.setProperty('--topbar-h', `${top.offsetHeight}px`));
 }
@@ -115,6 +118,7 @@ const AWAY = [
   [/^\/progress/, 'chart', 'Progress'],
   [/^\/words/, 'words', 'My words'],
   [/^\/me/, 'user', 'Me'],
+  [/^\/account/, 'cloud', 'Account'],
 ];
 let ctxEl = null;
 function renderTabs(bar, path) {
@@ -193,7 +197,7 @@ G.on('comeback', ({ days }) => {
     const m = modal(h('div.stack.center-col',
       h('div.big-emoji', '🌈'),
       h('h2', 'Velkommen tilbake!'),
-      h('p', `It’s been ${days} days. That’s fine: coming back is what matters.`),
+      h('p', `It’s been ${days} days.`),
       h('button.btn.primary.big', { onclick: () => m.close() }, 'Let’s go')));
     G.unlock('comeback');
   }, 600);
@@ -217,6 +221,25 @@ start($('#view'), {
   },
 });
 setTimeout(maybeOnboard, 300);
+
+// ---------- Account sync ----------
+// Progress from your other device, or a friend's new race card: redraw the page you're
+// looking at, but never in the middle of a lesson or review (it shows up afterwards).
+const LIVE = /^\/(|learn|friends|me|progress|words)$/;
+let refreshTimer = 0;
+onCloud((evt) => {
+  if (evt !== 'remote' && evt !== 'friends') return;
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if (document.body.classList.contains('focus') || document.querySelector('.modal-back, .tour')) return;
+    if (evt === 'friends' && !/^\/(friends)?$/.test(current())) return;
+    if (!LIVE.test(current())) return;
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+  }, 300);
+});
+initCloud();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) {
   // When an update is installed, switch to it right away, but never in the middle of a lesson or review.

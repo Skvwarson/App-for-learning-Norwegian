@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Security rules for Norsk Nå (paste into Firebase console: Firestore Database, Rules, then Publish).
+//   users/{uid}  your saved progress: only you can read or write it.
+//   race/{uid}   your race card: everyone signed in can read it (that's the race), only you can write it.
+// Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'app'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+    }
+
+    match /race/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'name', 'xpTotal', 'level', 'levelTitle', 'streak', 'streakDay', 'xpDays',
+          'wordsKnown', 'unitsDone', 'lastUnit', 'bestCombo', 'lastActive', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { h, ring, add } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { todayPlan } from '../core/today.js';
 import { raceSnapshot } from '../core/social.js';
+import { account, cloudConfigured } from '../core/cloud.js';
 import { currentUnit, lesson, unitMastery, UNITS } from '../core/course.js';
 import { streak, todayXp } from '../core/gamify.js';
 import { settings } from '../core/store.js';
@@ -37,7 +38,6 @@ export function homeView(root) {
     : h('div.stack.center-col.all-done',
       h('div.done-badge', icon('check', 30)),
       h('div.strong', 'Done for today!'),
-      h('p.small.muted', 'Come back tomorrow to keep your streak.'),
       h('a.btn.ghost', { href: '#/review/quick' }, 'Practise a bit more'));
 
   const unit = currentUnit();
@@ -54,7 +54,7 @@ export function homeView(root) {
   add(root, h('div.home.stack',
     h('div.page-head',
       h('h1', `${greeting()}${name ? `, ${name}` : ''}!`),
-      h('p.muted', st ? `${st}-day streak. Keep it going!` : 'About 10 minutes a day is all it takes.')),
+      h('p.muted', st ? `${st}-day streak` : 'About 10 minutes a day')),
     h('div.card.today-card',
       h('div.row.between', h('div.kicker', 'Today'), h('span.small.muted', `${doneCount}/${plan.length} done`)),
       steps,
@@ -77,7 +77,7 @@ function raceCard() {
       h('div.race-mini',
         h('div.race-mini-row.me', h('span.race-mini-rank', '1'), h('span.strong', 'You'), h('span.race-mini-xp', `${me.xpWeek} XP`)),
         h('div.race-mini-row.waiting', h('span.race-mini-rank', '?'), h('span.muted', 'Waiting for your friend…'), h('span'))),
-      h('div.small.muted', 'Your friend shows up here once they’ve joined.'));
+      h('div.small.muted', cloudConfigured() && !account() ? 'Sign in to race your friend.' : 'Your friend shows up here once they’ve joined.'));
   }
   const ranked = [...players].sort((a, b) => b.xpWeek - a.xpWeek);
   const leader = ranked[0];

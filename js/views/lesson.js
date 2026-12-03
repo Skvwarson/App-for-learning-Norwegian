@@ -6,7 +6,7 @@ import { tappable, speakBtn, answerInput, tilesWidget, choicesWidget, diffView, 
 import { unitById, UNITS, STEPS, STEP_LABELS, lesson, setLesson, completeLesson, cardForWord, exampleFor } from '../core/course.js';
 import { rateCard, allCards } from '../core/deck.js';
 import { checkAnswer, makeCloze, shuffle, words as wordsOf } from '../core/text.js';
-import { speak, stopSpeaking, canSpeakNorwegian, hasRecording, playFile, preload, preloadAll } from '../core/speech.js';
+import { speak, stopSpeaking, canSpeakNorwegian, playFile, preload, preloadAll } from '../core/speech.js';
 import { addXp, createCombo } from '../core/gamify.js';
 import { Rating, State } from '../core/fsrs.js';
 import { settings } from '../core/store.js';
@@ -67,7 +67,7 @@ function introStep(el, unit, next) {
       h('p', unit.scene),
       h('div.kicker', '👂 Listen for'),
       h('p', unit.focus.replace(/^Listen:\s*/, ''))),
-    h('p.small.muted', 'About 10-15 minutes. One small step at a time: you can stop after any step and continue later.'),
+    h('p.small.muted', 'About 10-15 minutes. You can stop after any step.'),
     h('button.btn.primary.big', { onclick: next }, 'Start ▸')));
 }
 
@@ -123,14 +123,14 @@ function listenStep(el, unit, next) {
       audioOnly.classList.toggle('on', on);
       audioOnly.setAttribute('aria-pressed', String(on));
       lines.forEach((r) => r.classList.remove('peek'));
-      if (on) toast('🎧 Audio only: listen first, then tap a line to check it.', { ms: 3000 });
+      if (on) toast('Tap a line to show it.', { ms: 2500 });
     },
   }, '🎧 Audio only');
+  // Play/Stop keeps a fixed width on the left; the two toggles sit on the right, so nothing jumps.
+  playAll.classList.add('play-all');
+  audioOnly.classList.add('small'); showAll.classList.add('small');
   add(el, h('div.stack',
-    h('div.card.tip', h('b', '👂 '), unit.focus.replace(/^Listen:\s*/, 'Listen for this: '),
-      h('div.small.muted', 'Listen first without reading the English. Tap a line to check it.')),
-    h('div.row.wrap', playAll, audioOnly, showAll),
-    unit.dialogue.every(([, no]) => hasRecording(no)) ? h('div.pill.ok.small', '🎧 Natural voice recordings') : null,
+    h('div.listen-bar', playAll, h('div.listen-toggles', audioOnly, showAll)),
     dialogue,
     h('div.row.end', h('button.btn.primary.big', { onclick: () => { addXp(10, 'listen'); next(); } }, 'I’ve listened ▸'))));
   return () => { playing = false; stopSpeaking(); };
@@ -148,7 +148,7 @@ function wordsStep(el, unit, next) {
       add(el, h('div.stack.center-col',
         h('div.big-emoji', '🧠'),
         h('h2', `${unit.words.length} new words & phrases`),
-        h('p', 'They are now in your memory deck. They will come back in about 10 minutes, then tomorrow, then in a few days: each time just before you would forget them.'),
+        h('p', 'They are now in your reviews.'),
         h('button.btn.primary.big', { onclick: next }, 'Next: grammar ▸')));
       return;
     }
@@ -174,7 +174,7 @@ function wordsStep(el, unit, next) {
         ex ? h('div.word-ex', h('span.no', tappable(ex.no, { sentence: ex.no, translation: ex.en, mark: false })), h('div.small.muted', ex.en)) : null);
     });
     add(el, header(),
-      h('div.card.tip.small', '📖 Read each one out loud, and imagine yourself saying it. Then you’ll be asked to recall them. That recall is what moves them into long-term memory.'),
+      h('div.words-note', 'These words are tested next. Say each one out loud now: it makes them easier to say later.'),
       h('div.word-list', ...items),
       h('div.row.end', h('button.btn.primary.big', { onclick: () => quiz(chunk) }, 'I’m ready, test me ▸')));
     if (settings().autoplay) speak(chunk[0].no, { wait: true });
@@ -250,13 +250,38 @@ function grammarStep(el, unit, next) {
       add(area, h('div.row.end', h('button.btn.primary', { onclick: () => { i++; runDrill(); }, autofocus: true }, 'Continue ▸')));
       setTimeout(() => area.querySelector('.row.end .btn')?.focus(), 30);
     };
-    add(area, h('div.small.muted', `Exercise ${Math.min(i + 1, g.drills.length)} of ${g.drills.length}`));
+    const count = h('div.small.muted', `Exercise ${Math.min(i + 1, g.drills.length)} of ${g.drills.length}`);
     if (d.type === 'order') {
       const t = tilesWidget(d.tiles.map((x) => x.replace(/[.!?]+$/, '')), { shuffleFn: shuffle, onCheck: (v) => { t.disable(); done(checkAnswer(v, d.a).verdict !== 'wrong'); } });
-      add(area, h('div.prompt', h('div.prompt-big', d.en)), t.el, fb);
+      add(area, count,
+        h('div.drill-task', 'Put the words in order to say:'),
+        h('div.prompt', h('div.prompt-big', d.en)),
+        h('div.small.muted', 'Tap the words one by one. Tap a placed word to send it back.'),
+        t.el, fb);
     } else {
-      const inp = answerInput({ onSubmit: (v) => { inp.setDisabled(true); done(checkAnswer(v, d.a).verdict !== 'wrong'); } });
-      add(area, h('div.prompt', h('div.prompt-big.no', d.q)), inp.el, fb);
+      // "Jeg ___ norsk. (å snakke)" → sentence with a highlighted gap + the hint in brackets.
+      const m = d.q.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+      const sentence = m ? m[1] : d.q;
+      const hintTxt = m ? m[2] : '';
+      const [before, after = ''] = sentence.split('___');
+      const gap = h('span.gap.drill-gap', '?');
+      const many = /\s/.test(d.a.trim());
+      const inp = answerInput({
+        placeholder: many ? 'Type the missing words…' : 'Type the missing word…',
+        onSubmit: (v) => { inp.setDisabled(true); done(checkAnswer(v, d.a).verdict !== 'wrong'); },
+      });
+      // What you type appears in the gap, so you see the whole sentence you're making.
+      inp.input.addEventListener('input', () => { gap.textContent = inp.input.value.trim() || '?'; gap.classList.toggle('filled', !!inp.input.value.trim()); });
+      const hintEl = !hintTxt ? null
+        : /^\w+\/\w+$/.test(hintTxt) ? h('div.drill-hint', 'Choose: ', ...hintTxt.split('/').flatMap((x, k) => [k ? ' or ' : '', h('b.no', x)]))
+          : h('div.drill-hint', 'Use: ', h('b.no', hintTxt));
+      add(area, count,
+        h('div.drill-task', many ? 'Type the missing words' : 'Type the missing word', h('span.muted', ' (only the gap, not the whole sentence)')),
+        h('div.prompt',
+          h('div.prompt-big.no', before, gap, after),
+          hintEl,
+          sentence.includes('=') ? null : h('div.small.muted', d.en)),
+        inp.el, fb);
     }
   };
   add(el, h('div.stack',
@@ -297,8 +322,7 @@ function practiceStep(el, unit, next) {
       const pct = list.length ? right / list.length : 1;
       add(el, h('div.stack.center-col', h('div.big-emoji', pct > 0.85 ? '🔥' : '💪'),
         h('h2', `${right} / ${list.length}`),
-        h('p', pct > 0.85 ? 'Excellent recall!' : 'Mistakes here are good: effortful recall is what builds memory (“desirable difficulty”).'),
-        h('button.btn.primary.big', { onclick: () => { addXp(20, 'practice'); next(); } }, 'Next: speak ▸')));
+        h('button.btn.primary.big', { onclick: () => { addXp(20, 'practice'); next(); } }, 'Next: conversation ▸')));
       return;
     }
     const t = list[i];
@@ -334,7 +358,6 @@ function practiceStep(el, unit, next) {
 }
 
 function speakStep(el, unit, next) {
-  add(el, h('div.card.tip', h('b', '🗣️ Your turn to talk. '), 'Read the situation and type your answer. Don’t aim for perfect. Aim to be understood.'));
   const host = h('div');
   add(el, host);
   return mountRoleplay(host, unit, { onDone: () => next(), embedded: true });
@@ -350,13 +373,10 @@ function doneStep(el, unit, next, go) {
     h('h2', `Unit ${i + 1} complete!`),
     gained ? h('div.pill.xp', `+${gained} XP`) : null,
     h('p.lead', `You can now: ${unit.goal.charAt(0).toLowerCase() + unit.goal.slice(1)}`),
-    h('div.card.stack',
-      h('div.kicker', '⏰ What happens next'),
-      h('p', 'Your new words come back in your daily review: in about 10 minutes, tomorrow, and then at growing intervals. Five minutes a day keeps them forever.'),
-      h('p', 'Meanwhile, read the short story for this unit. You’ll know almost every word.')),
+    h('p.small.muted', 'The new words come back in your reviews.'),
     nextStepBlock('lesson'),
     h('div.row.wrap.center',
-      nextUnit ? h('a.btn', { href: `#/lesson/${nextUnit.id}/intro` }, `Next unit: ${nextUnit.title}`) : h('a.btn', { href: '#/speak' }, 'Practise speaking'),
+      nextUnit ? h('a.btn', { href: `#/lesson/${nextUnit.id}/intro` }, `Next unit: ${nextUnit.title}`) : h('a.btn', { href: '#/speak' }, 'Role-plays'),
       h('a.btn', { href: '#/' }, 'Home'))));
   flushCelebrations();
 }

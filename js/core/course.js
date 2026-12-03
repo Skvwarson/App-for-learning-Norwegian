@@ -9,7 +9,7 @@ import { addXp, unlock } from './gamify.js';
 import { State } from './fsrs.js';
 
 export const STEPS = ['intro', 'listen', 'words', 'grammar', 'practice', 'speak', 'done'];
-export const STEP_LABELS = { intro: 'Start', listen: 'Listen', words: 'Words', grammar: 'Grammar', practice: 'Practice', speak: 'Speak', done: 'Done' };
+export const STEP_LABELS = { intro: 'Start', listen: 'Listen', words: 'Words', grammar: 'Grammar', practice: 'Practice', speak: 'Conversation', done: 'Done' };
 
 export const cardIdFor = (unit, w) => `${unit.id}:${slug(w.no)}`;
 

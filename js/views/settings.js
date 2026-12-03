@@ -8,11 +8,14 @@ import { APP_VERSION } from '../core/version.js';
 import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
+import { account, cloudConfigured, resetCloud } from '../core/cloud.js';
+import { avatarFace, photoFromFile } from '../ui/components.js';
 
 const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
 
 export function settingsView(root) {
   const s = settings();
+  const acct = account();
   const set = (k, v) => update((st) => { st.settings[k] = v; });
   const field = (label, control, help) => h('label.field', h('span.field-label', label), control, help ? h('span.small.muted', help) : null);
   const toggle = (k, label) => h('label.toggle-row', h('span', label), h('input.switch', { type: 'checkbox', checked: !!s[k], onchange: (e) => set(k, e.target.checked) }));
@@ -47,13 +50,34 @@ export function settingsView(root) {
   const retLabel = h('b', `${Math.round(s.retention * 100)}%`);
   const volLabel = h('b', `${Math.round((s.volume ?? 1) * 100)}%`);
   const fxLabel = h('b', `${Math.round((s.sfxVolume ?? 0.7) * 100)}%`);
+  // Profile photo: cropped to a square and shrunk to 256 px, kept with your settings.
+  const photoPreview = h('div.photo-preview');
+  const photoRemove = h('button.btn.ghost.small', { type: 'button', onclick: () => { set('photo', ''); drawPhoto(); } }, 'Remove');
+  const photoBtn = h('button.btn.small', { type: 'button', onclick: () => photoIn.click() });
+  const drawPhoto = () => {
+    add(clear(photoPreview), avatarFace(settings(), 26));
+    photoRemove.hidden = !settings().photo;
+    photoBtn.textContent = settings().photo ? 'Change photo' : 'Upload photo';
+  };
+  const photoIn = h('input', {
+    type: 'file', accept: 'image/*', hidden: true,
+    onchange: async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { set('photo', await photoFromFile(f)); drawPhoto(); } catch (err) { toast(err.message, { kind: 'warn' }); }
+    },
+  });
+  drawPhoto();
   let previewDir = 1; // page-change previews alternate right / left
 
   add(root, h('div.stack.settings',
     h('a.back-link.sticky-back', { href: '#/me' }, '‹ Me'),
     h('div.page-head', h('h1', 'Settings')),
     h('div.card.stack',
-      field('Your name', h('input.input', { value: s.name, onchange: (e) => set('name', e.target.value.trim()) })),
+      field('Your name', h('input.input', { value: s.name, onchange: (e) => { set('name', e.target.value.trim()); drawPhoto(); } })),
+      h('div.field', h('span.field-label', 'Photo'),
+        h('div.photo-row', photoPreview,
+          photoBtn,
+          photoRemove, photoIn)),
       field('Appearance', themeSeg),
       h('button.btn.ghost', { type: 'button', onclick: openPlanModal }, 'Daily reminder'),
       h('button.btn.ghost', { type: 'button', onclick: () => { navigate('#/'); setTimeout(() => startTour(), 450); } }, 'Show the tutorial again')),
@@ -85,9 +109,9 @@ export function settingsView(root) {
     h('details.card.advanced',
       h('summary', h('b', 'Advanced')),
       h('div.stack',
-        field('New words per day', num('newPerDay', 1, 60), '10-20 is a good range.'),
+        field('New words per day', num('newPerDay', 1, 60), 'Default 15.'),
         field('Max reviews per day', num('maxReviews', 20, 1000, 10)),
-        field(h('span', 'Target recall ', retLabel), h('input', { type: 'range', min: 0.8, max: 0.95, step: 0.01, value: s.retention, oninput: (e) => { retLabel.textContent = `${Math.round(e.target.value * 100)}%`; }, onchange: (e) => set('retention', Number(e.target.value)) }), 'Higher = more reviews, better memory. 90% is the sweet spot.'),
+        field(h('span', 'Target recall ', retLabel), h('input', { type: 'range', min: 0.8, max: 0.95, step: 0.01, value: s.retention, oninput: (e) => { retLabel.textContent = `${Math.round(e.target.value * 100)}%`; }, onchange: (e) => set('retention', Number(e.target.value)) }), 'Higher = more reviews. Default 90%.'),
         field('Exercise style', h('select.input', { onchange: (e) => set('reviewMode', e.target.value) },
           h('option', { value: 'adaptive', selected: s.reviewMode === 'adaptive' }, 'Adaptive (recommended)'),
           h('option', { value: 'production', selected: s.reviewMode === 'production' }, 'Always type Norwegian (hardest)'),
@@ -95,10 +119,20 @@ export function settingsView(root) {
         toggle('autoAdvance', 'Move on automatically after a correct answer'))),
     h('div.card.stack',
       h('div.kicker', 'Your data'),
-      h('p.small.muted', 'Progress is saved on this device. A backup moves it to another one.'),
+      h('p.small.muted', acct
+        ? h('span', 'Progress is saved on this device and synced to your account (', h('a', { href: '#/account' }, acct.email), ').')
+        : cloudConfigured()
+          ? h('span', 'Progress is saved on this device. ', h('a', { href: '#/account' }, 'Sign in'), ' to have it on all your devices, or move it with a backup.')
+          : 'Progress is saved on this device. A backup moves it to another one.'),
       h('div.row.wrap',
         h('button.btn', { type: 'button', onclick: () => download(`norsk-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json') }, 'Download backup'),
         h('button.btn', { type: 'button', onclick: () => fileIn.click() }, 'Restore backup'), fileIn),
-      h('button.btn.ghost.danger', { type: 'button', onclick: async () => { if (await confirmModal('Delete ALL progress on this device? This cannot be undone.', { ok: 'Delete everything', danger: true })) { resetAll(); location.hash = '#/'; location.reload(); } } }, 'Reset everything')),
+      h('button.btn.ghost.danger', { type: 'button', onclick: async () => {
+        const where = acct ? 'on this device AND in your account' : 'on this device';
+        if (!(await confirmModal(`Delete ALL progress ${where}? This cannot be undone.`, { ok: 'Delete everything', danger: true }))) return;
+        resetAll();
+        if (acct) { try { await resetCloud(); } catch (e) { toast('Couldn’t reset your account copy. Try again when online.', { kind: 'warn' }); return; } }
+        location.hash = '#/'; location.reload();
+      } }, 'Reset everything')),
     h('p.small.muted.center', `Norsk Nå · version ${APP_VERSION}`)));
 }

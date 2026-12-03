@@ -67,7 +67,7 @@ export function learnView(root) {
     h('h2.section-title', 'Practise more'),
     h('div.list-card',
       ...[['#/read', 'read', 'Stories', 'Easy reading, every word tappable'],
-        ['#/speak', 'speak', 'Role-plays', 'Speak in real situations'],
+        ['#/speak', 'speak', 'Role-plays', 'Conversations in everyday situations'],
         ['#/practice/numbers', 'numbers', 'Numbers', 'Prices, ages, phone numbers'],
         ['#/practice/time', 'clock', 'Telling the time', '“halv sju” and friends']]
         .map(([href, ic, t, sub]) => h('a.list-row', { href }, h('span.list-icon', icon(ic, 22)),

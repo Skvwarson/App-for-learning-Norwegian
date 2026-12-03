@@ -9,6 +9,7 @@ import { addCard, wordStatus, knowledgeMap, markKnown, previewRatings, lemmaKey 
 import { formatDelay } from '../core/fsrs.js';
 import { getGame, unlock } from '../core/gamify.js';
 import { update } from '../core/store.js';
+import { icon } from './icons.js';
 
 export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
   type: 'button', title: 'Listen', 'aria-label': 'Listen',
@@ -48,7 +49,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
     h('div.row.between',
       h('div', h('div.sheet-word', word), info.lemma !== word.toLowerCase() && info.source !== 'none' ? h('div.muted.small', `→ ${lemmaDisplay}`) : null),
       speakBtn(word)),
-    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself (writing it yourself helps you remember: the generation effect).'),
+    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
     sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null,
     info.card
       ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`)
@@ -65,7 +66,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
             if (created) {
               update((s) => { s.game ??= {}; s.game.mined = (s.game.mined || 0) + 1; });
               if ((getGame().mined || 0) >= 10) unlock('miner');
-              toast(`Added “${formNo.value.trim()}”. It will be introduced in your next session.`, { icon: '➕' });
+              toast(`Added “${formNo.value.trim()}”.`, { icon: '➕' });
               sfx.tap(); haptic(8);
             } else toast('Already in your deck.');
             m.close(); onChange?.();
@@ -174,3 +175,29 @@ export function posHint(card) {
 
 export function htmlSafe(s) { return escapeHtml(s); }
 export { words, lemmaKey };
+
+/** What goes inside a round avatar: your photo, else your initial, else a person icon. */
+export function avatarFace({ name = '', photo = '' } = {}, iconSize = 18) {
+  if (photo) return h('img', { src: photo, alt: '' });
+  return name ? h('span', name.charAt(0).toUpperCase()) : icon('user', iconSize);
+}
+
+/** A picked image file → a small square JPEG data URL (centre crop, `size` px). */
+export function photoFromFile(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as a photo.')); };
+    img.src = url;
+  });
+}
