@@ -201,6 +201,14 @@ async function tapAllTiles(page) {
   // Profile photo: uploaded in Settings, shown round in the top bar.
   await page.goto(BASE + '#/settings'); await page.waitForSelector('.photo-row');
   await page.setInputFiles('.photo-row input[type=file]', 'icons/icon-512.png');
+  // The positioner: drag the photo, zoom with the slider, then use it.
+  await page.waitForSelector('.crop-stage');
+  await page.locator('.crop-zoom').fill('2');
+  const box = await page.locator('.crop-stage').boundingBox();
+  await page.mouse.move(box.x + 130, box.y + 130); await page.mouse.down();
+  await page.mouse.move(box.x + 190, box.y + 100, { steps: 5 }); await page.mouse.up();
+  await shot('27b-photo-position');
+  await page.click('text=Use photo');
   await page.waitForSelector('.avatar-btn img', { timeout: 3000 });
   const photo = await page.evaluate(async () => (await import('/js/core/store.js')).settings().photo);
   if (!/^data:image\/jpeg/.test(photo) || photo.length > 60000) throw new Error('photo not stored as a small JPEG');

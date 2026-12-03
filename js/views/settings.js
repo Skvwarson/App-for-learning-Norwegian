@@ -9,7 +9,7 @@ import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
 import { account, cloudConfigured, resetCloud } from '../core/cloud.js';
-import { avatarFace, photoFromFile } from '../ui/components.js';
+import { avatarFace, editPhoto } from '../ui/components.js';
 
 const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
 
@@ -63,7 +63,7 @@ export function settingsView(root) {
     type: 'file', accept: 'image/*', hidden: true,
     onchange: async (e) => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { set('photo', await photoFromFile(f)); drawPhoto(); } catch (err) { toast(err.message, { kind: 'warn' }); }
+      try { const photo = await editPhoto(f); if (photo) { set('photo', photo); drawPhoto(); } } catch (err) { toast(err.message, { kind: 'warn' }); }
     },
   });
   drawPhoto();

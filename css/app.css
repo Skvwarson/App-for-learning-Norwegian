@@ -924,3 +924,13 @@ html, body { overscroll-behavior: none; }
 .bubble-miss { opacity: .85; margin-top: 4px; }
 .bubble.you.missed, .bubble.you.hinted { opacity: .9; }
 .hint { letter-spacing: .04em; }
+
+/* Photo positioner: drag / pinch inside a round frame */
+.crop { align-items: center; text-align: center; }
+.crop .row.end { align-self: stretch; }
+.crop-stage { position: relative; overflow: hidden; border-radius: 16px; background: #000; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; max-width: 100%; }
+.crop-stage:active { cursor: grabbing; }
+.crop-img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; pointer-events: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .55); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
+.crop-zoom-row { display: flex; align-items: center; gap: 10px; width: 260px; max-width: 100%; }
+.crop-zoom { flex: 1; }
