@@ -888,10 +888,11 @@ html, body { overscroll-behavior: none; }
 .acct-email { overflow-wrap: anywhere; }
 .race-waiting .btn { margin-top: 6px; align-self: flex-start; }
 
-/* Header: flag with a thin outline; streak chip as see-through as the cards */
-.flag { box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
-.chip-streak { background: var(--card-bg); }
-.chip-streak.on { background: color-mix(in srgb, #e8590c 8%, var(--card-bg)); }
+/* Header: flag with a soft shadow instead of an outline; streak chip 40 % see-through
+   with a soft inner shadow in the border colour */
+.flag { box-shadow: 0 1px 3px rgba(0, 0, 0, .28); }
+.chip-streak { background: color-mix(in srgb, var(--surface) 60%, transparent); box-shadow: inset 0 0 6px var(--border); }
+.chip-streak.on { background: color-mix(in srgb, #e8590c 8%, color-mix(in srgb, var(--surface) 60%, transparent)); box-shadow: inset 0 0 6px color-mix(in srgb, #e8590c 25%, var(--border)); }
 
 /* Profile photo */
 .avatar-btn, .me-avatar { overflow: hidden; }
@@ -900,7 +901,7 @@ html, body { overscroll-behavior: none; }
 .photo-preview { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--text); color: var(--bg); font-size: 1.5rem; font-weight: 850; flex: none; }
 
 /* Course: the overall progress bar stays in the background */
-.course > .progress { opacity: .45; }
+.course > .progress { opacity: .8; }
 [hidden] { display: none !important; }
 
 /* Listen step: Play/Stop on the left (fixed width), the two toggles on the right */
@@ -909,8 +910,10 @@ html, body { overscroll-behavior: none; }
 .listen-toggles { display: flex; gap: 6px; margin-left: auto; }
 .listen-toggles .btn { white-space: nowrap; }
 
-/* Words step: the short note above the word list (design to be chosen) */
-.words-note { font-size: .9rem; color: var(--muted); padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+/* Words step: the short note above the word list (accent strip) */
+.words-note { background: color-mix(in srgb, var(--accent) 7%, var(--card-bg)); border-left: 3px solid var(--accent); border-radius: 4px 12px 12px 4px; padding: 10px 14px; font-size: .92rem; }
+.words-note b { display: block; margin-bottom: 2px; }
+.words-note span { color: var(--muted); }
 
 /* Grammar "Try it": the task in one line, the gap highlighted, what you type shows in it */
 .drill-task { font-weight: 750; }
@@ -934,3 +937,10 @@ html, body { overscroll-behavior: none; }
 .crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .55); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
 .crop-zoom-row { display: flex; align-items: center; gap: 10px; width: 260px; max-width: 100%; }
 .crop-zoom { flex: 1; }
+
+/* A photo fills its circle edge to edge: no light rim from the letter background showing through */
+.avatar-btn:has(> img), .me-avatar:has(> img), .photo-preview:has(> img) { background: transparent; }
+.avatar-btn img, .me-avatar img, .photo-preview img { border-radius: 50%; }
+.ico svg { display: block; }
+.listen-btn .ico { vertical-align: -3px; }
+.icon-btn.speak { color: var(--accent); }

@@ -2,6 +2,7 @@
 // combo + XP, and a flow controller that keeps you near ~85 % success by
 // easing or stretching the exercise type.
 
+import { icon } from '../ui/icons.js';
 import { h, clear, sfx, haptic, floatXp, confetti, progressBar, toast, add } from '../ui/dom.js';
 import { tappable, speakBtn, answerInput, tilesWidget, ratingBar, diffView, genderTag, posHint } from '../ui/components.js';
 import { buildQueue, getCard, rateCard, markSeen, chooseExercise, deckStats, forecast, knowledgeMap } from '../core/deck.js';
@@ -201,7 +202,7 @@ export function reviewView(root, params = {}) {
     add(stage, h('div.card-face.stack',
       h('div.small.muted', 'Listen and type'),
       h('div.row.center',
-        h('button.btn.big.listen-btn', { onclick: () => speak(target) }, '🔊 Play'),
+        h('button.btn.big.listen-btn', { onclick: () => speak(target) }, icon('wave', 20), ' Play'),
         h('button.btn.ghost', { onclick: () => speak(target, { rate: 0.6 }) }, '🐢 Slow')),
       inp.el));
     setTimeout(() => speak(target, { wait: true }), 250);

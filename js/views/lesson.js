@@ -12,6 +12,7 @@ import { Rating, State } from '../core/fsrs.js';
 import { settings } from '../core/store.js';
 import { mountRoleplay } from './roleplay.js';
 import { navigate } from '../ui/router.js';
+import { icon } from '../ui/icons.js';
 import { nextStepBlock, flushCelebrations } from '../ui/celebrate.js';
 
 const CHUNK = 5; // working-memory friendly chunk size
@@ -56,7 +57,7 @@ function introStep(el, unit, next) {
   if (settings().autoplay) setTimeout(announce, 250);
   add(el, h('div.stack.center-col',
     h('button.unit-announce', { type: 'button', onclick: announce, 'aria-label': 'Play the unit title' },
-      h('span.small.muted', `Unit ${UNITS.indexOf(unit) + 1}`), ' ', h('span', '🔊')),
+      h('span.small.muted', `Unit ${UNITS.indexOf(unit) + 1}`), ' ', icon('wave', 16)),
     h('div.unit-badge', unit.title),
     h('h2', unit.subtitle),
     h('div.card.stack',
@@ -174,7 +175,7 @@ function wordsStep(el, unit, next) {
         ex ? h('div.word-ex', h('span.no', tappable(ex.no, { sentence: ex.no, translation: ex.en, mark: false })), h('div.small.muted', ex.en)) : null);
     });
     add(el, header(),
-      h('div.words-note', 'These words are tested next. Say each one out loud now: it makes them easier to say later.'),
+      h('div.words-note', h('b', 'Say each word out loud'), h('span', 'They are tested right after this. Saying them now makes speaking easier later.')),
       h('div.word-list', ...items),
       h('div.row.end', h('button.btn.primary.big', { onclick: () => quiz(chunk) }, 'I’m ready, test me ▸')));
     if (settings().autoplay) speak(chunk[0].no, { wait: true });
@@ -350,7 +351,7 @@ function practiceStep(el, unit, next) {
       add(el, h('div.prompt', h('div.small.muted', 'Build the sentence'), h('div.prompt-big', t.en)), tw.el, fb);
     } else if (t.type === 'listen') {
       const inp = answerInput({ placeholder: 'Type what you hear…', expected: t.w.no, onSubmit: (v) => { inp.setDisabled(true); after(checkAnswer(v, t.w.no, t.w.alt).verdict !== 'wrong', t.w.no, v); } });
-      add(el, h('div.prompt', h('div.small.muted', 'Listen and type'), h('button.btn.big.listen-btn', { onclick: () => speak(t.w.no) }, '🔊 Play again')), inp.el, fb);
+      add(el, h('div.prompt', h('div.small.muted', 'Listen and type'), h('button.btn.big.listen-btn', { onclick: () => speak(t.w.no) }, icon('wave', 20), ' Play again')), inp.el, fb);
       setTimeout(() => speak(t.w.no, { wait: true }), 200);
     }
   };
