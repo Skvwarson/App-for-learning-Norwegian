@@ -14,7 +14,7 @@ import { icon } from './icons.js';
 export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
   type: 'button', title: 'Listen', 'aria-label': 'Listen',
   onclick: (e) => { e.stopPropagation(); speak(text, opts); },
-}, '🔊');
+}, icon('wave', 18));
 
 /**
  * Norwegian text where every word can be tapped for a gloss.
