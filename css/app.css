@@ -589,7 +589,6 @@ table.mini td.big { font-size: 1.6rem; font-family: var(--font-no); color: var(-
 .chip-streak.on .ico svg { fill: color-mix(in srgb, #e8590c 25%, transparent); }
 .chip-streak b { color: var(--text); font-variant-numeric: tabular-nums; }
 .avatar-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); font-weight: 800; font-size: .95rem; }
-.avatar-btn.active { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
 .back-link { color: var(--accent); font-weight: 700; font-size: .95rem; align-self: flex-start; padding: 2px 0; }
 .section-title { font-size: 1.1rem; margin-top: 10px; }
 
@@ -890,7 +889,7 @@ html, body { overscroll-behavior: none; }
 
 /* Header: flag with a soft shadow instead of an outline; streak chip 40 % see-through
    with a soft inner shadow in the border colour */
-.flag { box-shadow: 0 1px 3px rgba(0, 0, 0, .28); }
+.flag { box-shadow: 0 2px 8px 1px rgba(0, 0, 0, .55); }
 .chip-streak { background: color-mix(in srgb, var(--surface) 60%, transparent); box-shadow: inset 0 0 6px var(--border); }
 .chip-streak.on { background: color-mix(in srgb, #e8590c 8%, color-mix(in srgb, var(--surface) 60%, transparent)); box-shadow: inset 0 0 6px color-mix(in srgb, #e8590c 25%, var(--border)); }
 
@@ -901,7 +900,7 @@ html, body { overscroll-behavior: none; }
 .photo-preview { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--text); color: var(--bg); font-size: 1.5rem; font-weight: 850; flex: none; }
 
 /* Course: the overall progress bar stays in the background */
-.course > .progress { opacity: .8; }
+.course > .progress { opacity: .8; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 [hidden] { display: none !important; }
 
 /* Listen step: Play/Stop on the left (fixed width), the two toggles on the right */
@@ -911,9 +910,10 @@ html, body { overscroll-behavior: none; }
 .listen-toggles .btn { white-space: nowrap; }
 
 /* Words step: the short note above the word list (accent strip) */
-.words-note { background: color-mix(in srgb, var(--accent) 7%, var(--card-bg)); border-left: 3px solid var(--accent); border-radius: 4px 12px 12px 4px; padding: 10px 14px; font-size: .92rem; }
-.words-note b { display: block; margin-bottom: 2px; }
-.words-note span { color: var(--muted); }
+.words-note { display: flex; gap: 12px; align-items: center; background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; font-size: .92rem; }
+.words-note .nb { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.words-note b { display: block; }
+.words-note span:not(.ico) { color: var(--muted); font-size: .85rem; }
 
 /* Grammar "Try it": the task in one line, the gap highlighted, what you type shows in it */
 .drill-task { font-weight: 750; }
