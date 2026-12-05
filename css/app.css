@@ -888,9 +888,10 @@ html, body { overscroll-behavior: none; }
 .acct-email { overflow-wrap: anywhere; }
 .race-waiting .btn { margin-top: 6px; align-self: flex-start; }
 
-/* Header: flag with a soft shadow instead of an outline; streak chip 40 % see-through
+/* Header: glossy flag (light sheen on top, soft shadow); streak chip 40 % see-through
    with a soft dark inner shadow (pressed in) */
-.flag { box-shadow: 0 2px 8px 1px rgba(0, 0, 0, .55); }
+.flag { box-shadow: 0 1px 3px rgba(0, 0, 0, .35); position: relative; overflow: hidden; }
+.flag::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, .12)); }
 .chip-streak { background: color-mix(in srgb, var(--surface) 60%, transparent); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .28); }
 .chip-streak.on { background: color-mix(in srgb, #e8590c 8%, color-mix(in srgb, var(--surface) 60%, transparent)); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .28); }
 
