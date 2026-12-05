@@ -588,6 +588,7 @@ table.mini td.big { font-size: 1.6rem; font-family: var(--font-no); color: var(-
 .chip-streak.on { color: #e8590c; border-color: color-mix(in srgb, #e8590c 30%, var(--border)); background: color-mix(in srgb, #e8590c 8%, var(--surface)); }
 .chip-streak.on .ico svg { fill: color-mix(in srgb, #e8590c 25%, transparent); }
 .chip-streak b { color: var(--text); font-variant-numeric: tabular-nums; }
+.avatar-btn.active { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
 .avatar-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); font-weight: 800; font-size: .95rem; }
 .back-link { color: var(--accent); font-weight: 700; font-size: .95rem; align-self: flex-start; padding: 2px 0; }
 .section-title { font-size: 1.1rem; margin-top: 10px; }
@@ -888,10 +889,10 @@ html, body { overscroll-behavior: none; }
 .race-waiting .btn { margin-top: 6px; align-self: flex-start; }
 
 /* Header: flag with a soft shadow instead of an outline; streak chip 40 % see-through
-   with a soft inner shadow in the border colour */
+   with a soft dark inner shadow (pressed in) */
 .flag { box-shadow: 0 2px 8px 1px rgba(0, 0, 0, .55); }
-.chip-streak { background: color-mix(in srgb, var(--surface) 60%, transparent); box-shadow: inset 0 0 6px var(--border); }
-.chip-streak.on { background: color-mix(in srgb, #e8590c 8%, color-mix(in srgb, var(--surface) 60%, transparent)); box-shadow: inset 0 0 6px color-mix(in srgb, #e8590c 25%, var(--border)); }
+.chip-streak { background: color-mix(in srgb, var(--surface) 60%, transparent); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .28); }
+.chip-streak.on { background: color-mix(in srgb, #e8590c 8%, color-mix(in srgb, var(--surface) 60%, transparent)); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .28); }
 
 /* Profile photo */
 .avatar-btn, .me-avatar { overflow: hidden; }
