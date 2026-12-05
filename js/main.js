@@ -2,7 +2,7 @@
 
 import { load, subscribe, settings, getState } from './core/store.js';
 import { route, start, navigate, current, render } from './ui/router.js';
-import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx } from './ui/dom.js';
+import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx, armWelcome } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { avatarFace } from './ui/components.js';
 import * as G from './core/gamify.js';
@@ -175,12 +175,19 @@ addEventListener('hashchange', () => requestAnimationFrame(markScrolled));
 const PRESSABLE = 'button, a[href], [role="button"], summary, label.toggle-row, .tile';
 const QUIET = '.tab, .answer-row .btn.primary, .choice, [data-quiet]';
 let pressAt = null;
-setTimeout(preloadSfx, 300); // the tap and page sounds are ready before the first touch
+preloadSfx(); // the sounds are ready before the first touch; the entrance sound plays once loaded, if allowed
 document.addEventListener('pointerdown', (e) => {
   preloadSfx(); // recorded effects (if any) load on the first touch, once
   const el = e.target.closest?.(PRESSABLE);
   pressAt = el && !el.closest(QUIET) && !el.disabled ? { el, x: e.clientX, y: e.clientY } : null;
 }, { capture: true, passive: true });
+// Back after a while away counts as opening the app again (iPhone resumes a Home Screen
+// app rather than reloading it).
+let hiddenAt = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = performance.now();
+  else if (hiddenAt != null && performance.now() - hiddenAt > 5 * 60_000) armWelcome();
+});
 document.addEventListener('pointercancel', () => { pressAt = null; }, { capture: true, passive: true });
 document.addEventListener('pointerup', (e) => {
   const p = pressAt; pressAt = null;
