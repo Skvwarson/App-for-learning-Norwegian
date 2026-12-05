@@ -37,8 +37,11 @@ Rules that keep it satisfying instead of annoying:
   ```
 
 - Bump the app version (`sw.js` + `js/core/version.js`), commit and push.
-- Tap and page-change get a **"Recorded"** choice in Settings → Sound; the
-  others replace the built-in sound automatically.
+- A recording replaces the built-in sound automatically (there is no sound
+  picker in Settings any more).
+
+Done so far: `tap` (mechanical-keyboard "thock", only the main hit kept) and
+`page-right` (rotary dial notch, also used for turning left).
 
 ## The list
 

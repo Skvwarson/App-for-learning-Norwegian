@@ -26,27 +26,27 @@ const ORIGIN = `http://app.localhost:${PORT}`;
 
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
-  assert.equal(await version(), '64');
-  console.log('✓ v64 installed and controlled by the service worker');
+  assert.equal(await version(), '65');
+  console.log('✓ v65 installed and controlled by the service worker');
 
-  // Publish "version 65": change the app and the service worker, as a real update does.
+  // Publish "version 66": change the app and the service worker, as a real update does.
   const vFile = path.join(DIR, 'js/core/version.js');
-  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '64'", "APP_VERSION = '65'"));
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '65'", "APP_VERSION = '66'"));
   const swFile = path.join(DIR, 'sw.js');
-  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v64", "norsk-na-v65"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v65", "norsk-na-v66"));
 
   // Next visit (online): the new version must show without clearing anything.
   await page.goto(`${ORIGIN}/`);
   await page.waitForTimeout(2500); // let the new worker install, activate and trigger the one-time reload
-  assert.equal(await version(), '65');
+  assert.equal(await version(), '66');
   console.log('✓ update picked up on the next visit');
 
   // An app kept open (on iPhone a Home Screen app is resumed, not restarted) picks up
   // a new version when it comes back to the front.
   await page.goto(`${ORIGIN}/#/settings`);
-  await page.waitForSelector('text=/version 65/');
-  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '65'", "APP_VERSION = '66'"));
-  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v65", "norsk-na-v66"));
+  await page.waitForSelector('text=/version 66/');
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '66'", "APP_VERSION = '66'"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v66", "norsk-na-v66"));
   await page.evaluate(() => {
     const now = Date.now; Date.now = () => now() + 5 * 60_000; // a few minutes later
     document.dispatchEvent(new Event('visibilitychange'));
