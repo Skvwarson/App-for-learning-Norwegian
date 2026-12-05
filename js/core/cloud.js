@@ -291,3 +291,11 @@ export async function resetCloud() {
 export function cachedFriends() {
   return account() ? (store.get(FRIENDS_KEY) || []) : [];
 }
+
+/** The owner changes the opening time (config/gate). firestore.rules only lets the owner write it. */
+export async function saveGateTime(opensAt) {
+  const { db, F } = await sdk();
+  if (first) await first;
+  if (!uid) throw new Error('Sign in first.');
+  await F.setDoc(F.doc(db, 'config', 'gate'), { opensAt: Math.round(opensAt), updatedAt: F.serverTimestamp() });
+}

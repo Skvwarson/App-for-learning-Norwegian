@@ -8,7 +8,9 @@ import { APP_VERSION } from '../core/version.js';
 import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
 import { startTour } from '../ui/tour.js';
-import { account, cloudConfigured, resetCloud } from '../core/cloud.js';
+import { account, cloudConfigured, resetCloud, saveGateTime, friendlyError } from '../core/cloud.js';
+import { gateEnabled, isOwner, opensAt, gateStatus, nextNoon, setLocalOpensAt } from '../core/gate.js';
+import { when } from './lock.js';
 import { avatarFace, editPhoto } from '../ui/components.js';
 
 const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
@@ -72,6 +74,7 @@ export function settingsView(root) {
   add(root, h('div.stack.settings',
     h('a.back-link.sticky-back', { href: '#/me' }, '‹ Me'),
     h('div.page-head', h('h1', 'Settings')),
+    gateEnabled() && isOwner() ? gateCard() : null,
     h('div.card.stack',
       field('Your name', h('input.input', { value: s.name, onchange: (e) => { set('name', e.target.value.trim()); drawPhoto(); } })),
       h('div.field', h('span.field-label', 'Photo'),
@@ -135,4 +138,42 @@ export function settingsView(root) {
         location.hash = '#/'; location.reload();
       } }, 'Reset everything')),
     h('p.small.muted.center', `Norsk Nå · version ${APP_VERSION}`)));
+}
+
+// Only the owner sees this: when the app opens for everyone else.
+const two = (n) => String(n).padStart(2, '0');
+const localInput = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`; };
+function gateCard() {
+  const line = h('p.small');
+  const msg = h('p.small.acct-msg', { role: 'status' });
+  const input = h('input.input#gate-time', { type: 'datetime-local', value: localInput(opensAt()) });
+  const draw = () => {
+    const st = gateStatus();
+    line.textContent = st.known
+      ? (Date.now() >= opensAt() ? `Open for everyone signed in since ${when(opensAt())}.` : `Opens for everyone ${when(opensAt())}.`)
+      : `No time set yet, so others see next day at 12:00 (${when(opensAt())}).`;
+  };
+  const save = async (ms, btn) => {
+    if (!Number.isFinite(ms)) { msg.textContent = 'Pick a date and time first.'; msg.className = 'small acct-msg bad'; return; }
+    btn.disabled = true; msg.textContent = 'Saving…'; msg.className = 'small acct-msg';
+    try {
+      await saveGateTime(ms);
+      setLocalOpensAt(ms);
+      input.value = localInput(ms);
+      msg.textContent = 'Saved. Everyone’s lock screen now shows this time.'; msg.className = 'small acct-msg good';
+      draw();
+    } catch (e) {
+      msg.textContent = `Couldn’t save: ${friendlyError(e)}`; msg.className = 'small acct-msg bad';
+    } finally { btn.disabled = false; }
+  };
+  draw();
+  const saveBtn = h('button.btn.primary', { type: 'button', onclick: () => save(input.value ? new Date(input.value).getTime() : NaN, saveBtn) }, 'Save');
+  const noonBtn = h('button.btn', { type: 'button', onclick: () => save(nextNoon(), noonBtn) }, 'Next day at 12:00');
+  return h('div.card.stack.gate-card',
+    h('div.kicker', 'Opening time'),
+    h('p.small.muted', 'Only you can use the app until then. Everyone else sees a countdown. After it, every signed-in account can use the app.'),
+    line,
+    h('label.field', h('span.field-label', 'Opens at (your local time)'), h('div.gate-time-row', input, saveBtn)),
+    noonBtn,
+    msg);
 }

@@ -131,6 +131,10 @@ export function accountView(root) {
         h('div.kicker', 'Signed in'),
         h('div.strong.acct-email', acct.email),
         line,
+        h('div.row.wrap.small.muted.acct-uid', h('span', 'User ID: ', h('code', acct.uid)),
+          h('button.btn.ghost.small', { type: 'button', onclick: async () => {
+            try { await navigator.clipboard.writeText(acct.uid); toast('User ID copied.', { icon: '📋' }); } catch { toast('Couldn’t copy. Select the ID and copy it.', { kind: 'warn' }); }
+          } }, 'Copy')),
         h('div.row.wrap', syncBtn,
           h('button.btn.ghost', { type: 'button', onclick: async () => {
             if (!(await confirmModal('Sign out? Your progress stays on this device and in your account.', { ok: 'Sign out' }))) return;

@@ -20,10 +20,14 @@ import { friendsView } from './views/friends.js';
 import { settingsView } from './views/settings.js';
 import { accountView } from './views/account.js';
 import { initCloud, onCloud } from './core/cloud.js';
+import { initGate, gateOpen, onGate } from './core/gate.js';
+import { lockView } from './views/lock.js';
 import { APP_VERSION } from './core/version.js';
 import { maybeOnboard } from './views/onboarding.js';
 import { onVoiceProblem, deviceTip } from './core/speech.js';
 import { queueCelebration, flushCelebrations } from './ui/celebrate.js';
+
+let booted = false; // the app itself has started (the owner lock let this device in)
 
 load();
 G.reconcileStreak();
@@ -61,6 +65,7 @@ const TABS = [
 ];
 
 function renderChrome() {
+  if (!booted) return; // locked: no top bar or menu
   const top = $('#topbar'), tabs = $('#tabbar');
   const st = G.streak();
   const path = current();
@@ -213,15 +218,44 @@ onVoiceProblem(() => {
 });
 
 // ---------- Start ----------
-start($('#view'), {
-  changed: () => {
-    const focus = $('#view').classList.contains('focus-view');
-    document.body.classList.toggle('focus', focus);
-    if (!focus) flushCelebrations();
-    renderChrome();
-  },
-});
-setTimeout(maybeOnboard, 300);
+// The owner lock (js/core/gate.js): until the app is open for this device, the lock screen
+// is the only thing drawn. No routes, menu, onboarding or tour start behind it.
+let unlock = null;   // cleanup of the lock screen while it's shown
+let lockTimer = 0;
+function boot() {
+  if (booted) return;
+  booted = true;
+  start($('#view'), {
+    changed: () => {
+      const focus = $('#view').classList.contains('focus-view');
+      document.body.classList.toggle('focus', focus);
+      if (!focus) flushCelebrations();
+      renderChrome();
+    },
+  });
+  setTimeout(maybeOnboard, 300);
+}
+function applyGate() {
+  if (gateOpen()) {
+    if (unlock) {
+      unlock(); unlock = null;
+      clearInterval(lockTimer); lockTimer = 0;
+      document.body.classList.remove('locked');
+      $('#view').replaceChildren();
+    }
+    boot();
+  } else if (booted) {
+    location.reload(); // locked again (e.g. the opening time moved): start over behind the lock
+  } else if (!unlock) {
+    document.body.classList.add('locked');
+    clear($('#topbar')); clear($('#tabbar'));
+    unlock = lockView(clear($('#view')));
+    lockTimer = setInterval(() => { if (gateOpen()) applyGate(); }, 1000); // the countdown reached zero
+  }
+}
+onGate(applyGate);
+initGate();
+applyGate();
 
 // ---------- Account sync ----------
 // Progress from your other device, or a friend's new race card: redraw the page you're
@@ -232,6 +266,7 @@ onCloud((evt) => {
   if (evt !== 'remote' && evt !== 'friends') return;
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
+    if (!booted) return;
     if (document.body.classList.contains('focus') || document.querySelector('.modal-back, .tour')) return;
     if (evt === 'friends' && !/^\/(friends)?$/.test(current())) return;
     if (!LIVE.test(current())) return;
