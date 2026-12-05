@@ -18,5 +18,6 @@
 //   level-up    reached a new level
 //   day-done    everything in today's plan is done
 export const SFX_FILES = {
+  'tap': 1,
   'page-right': 1,
 };

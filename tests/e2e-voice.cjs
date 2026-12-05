@@ -51,7 +51,7 @@ const speak = (page, text) => page.evaluate(async (t) => (await import('/js/core
   {
     const { page, errors, ctx } = await freshPage(browser, [{ name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' }]);
     const requested = [];
-    page.on('request', (r) => { if (r.url().includes('/audio/')) requested.push(new URL(r.url()).pathname); });
+    page.on('request', (r) => { if (r.url().includes('/audio/') && !r.url().includes('/audio/sfx/')) requested.push(new URL(r.url()).pathname); });
     const ok = await speak(page, 'Hei! Jeg heter Lars. Hva heter du?');
     assert.equal(ok, true);
     assert.deepEqual(requested, ['/audio/u01/01.mp3']);

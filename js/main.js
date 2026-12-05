@@ -175,6 +175,7 @@ addEventListener('hashchange', () => requestAnimationFrame(markScrolled));
 const PRESSABLE = 'button, a[href], [role="button"], summary, label.toggle-row, .tile';
 const QUIET = '.tab, .answer-row .btn.primary, .choice, [data-quiet]';
 let pressAt = null;
+setTimeout(preloadSfx, 300); // the tap and page sounds are ready before the first touch
 document.addEventListener('pointerdown', (e) => {
   preloadSfx(); // recorded effects (if any) load on the first touch, once
   const el = e.target.closest?.(PRESSABLE);

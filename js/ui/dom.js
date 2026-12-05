@@ -202,61 +202,25 @@ function hiss(start, { vol, tau, dur, hp = 300, lp = 4000, from, to, q = 1.2 }) 
 // Marimba-like bar: its overtones sit at ~3.9× and ~9.2× the note, which is what makes it warm.
 const BAR = [[1, 1, 1], [3.93, 0.28, 0.32], [9.2, 0.07, 0.14]];
 const mallet = (start, f, vol, tau = 0.075) => { strike(start, { f, vol, tau, attack: 0.0015, partials: BAR, lp: 5200 }); hiss(start, { vol: vol * 0.12, tau: 0.0015, hp: 600, lp: 2500 }); };
-const PENTA = [392, 440, 493.88, 587.33, 659.25]; // G major pentatonic: any two notes sound good together
-let lastNote = -1;
 
-const TAP = {
-  // Deep, creamy keyboard "thock": a low body that drops in pitch, with a soft felt edge.
-  thock: () => {
-    const p = vary(0.04);
-    strike(0, { f: 300 * p, to: 185 * p, glide: 0.022, vol: 0.28 * vary(0.1), tau: 0.011, partials: [[1, 1, 1], [2.6, 0.2, 0.5]], lp: 1500 });
-    hiss(0, { vol: 0.06, tau: 0.0025, hp: 900, lp: 3500 });
-  },
-  // A water droplet: a round sine that bends upwards.
-  drop: () => { const p = vary(0.07); strike(0, { f: 430 * p, to: 1150 * p, glide: 0.035, vol: 0.22 * vary(0.1), tau: 0.016, attack: 0.003, lp: 2800 }); },
-  // A soft marimba note, a different one of a five-note scale each time.
-  marimba: () => {
-    let i; do i = Math.floor(Math.random() * PENTA.length); while (i === lastNote);
-    lastNote = i; mallet(0, PENTA[i], 0.16 * vary(0.1), 0.06);
-  },
-  // Barely there, like a phone keyboard click.
-  click: () => {
-    hiss(0, { vol: 0.13 * vary(0.12), tau: 0.0022, hp: 1400, lp: 5500 });
-    strike(0, { f: 160, to: 115, glide: 0.01, vol: 0.12, tau: 0.007, lp: 700 });
-  },
-  off: null,
-};
-// dir: +1 = the menu turned right, -1 = left. Each sound points the way you went.
-const NAV = {
-  // Two marimba notes: up when you go right, down when you go left.
-  notes: (dir = 1) => {
-    const [a, b] = dir < 0 ? [783.99, 587.33] : [587.33, 783.99];
-    mallet(0, a, 0.12, 0.07); mallet(0.075, b, 0.15, 0.1);
-  },
-  // A quick, airy swipe that ends in a soft landing.
-  swipe: (dir = 1) => {
-    const [from, to] = dir < 0 ? [1800, 600] : [600, 1800];
-    hiss(0, { vol: 0.16, dur: 0.15, hp: 250, lp: 3000, from, to, q: 1.1 });
-    strike(0.13, { f: 240, to: 170, glide: 0.02, vol: 0.2, tau: 0.012, partials: [[1, 1, 1], [2.6, 0.2, 0.5]], lp: 1400 });
-  },
-  // One notch of a dial clicking into place.
-  dial: (dir = 1) => {
-    const f = dir < 0 ? 470 : 540;
-    hiss(0, { vol: 0.09, tau: 0.002, hp: 1500, lp: 5000 });
-    strike(0, { f, vol: 0.13, tau: 0.018, attack: 0.001, partials: [[1, 1, 1], [2.76, 0.35, 0.4]], lp: 3200 });
-    strike(0.004, { f: 150, to: 110, glide: 0.015, vol: 0.2, tau: 0.012, lp: 800 });
-  },
-  off: null,
-};
-export const SOUND_CHOICES = {
-  tap: [['thock', 'Thock'], ['drop', 'Drop'], ['marimba', 'Marimba'], ['click', 'Click'], ['off', 'None']],
-  nav: [['notes', 'Two notes'], ['swipe', 'Swipe'], ['dial', 'Dial'], ['off', 'None']],
-};
+// Built-in stand-ins, used only if the recorded tap / page sound can't be loaded.
+// A deep, soft keyboard "thock": a low body that drops in pitch, with a soft felt edge.
+function thock() {
+  const p = vary(0.04);
+  strike(0, { f: 300 * p, to: 185 * p, glide: 0.022, vol: 0.28 * vary(0.1), tau: 0.011, partials: [[1, 1, 1], [2.6, 0.2, 0.5]], lp: 1500 });
+  hiss(0, { vol: 0.06, tau: 0.0025, hp: 900, lp: 3500 });
+}
+// Two marimba notes: up when the menu turns right, down when it turns left.
+function notes(dir = 1) {
+  const [a, b] = dir < 0 ? [783.99, 587.33] : [587.33, 783.99];
+  mallet(0, a, 0.12, 0.07); mallet(0.075, b, 0.15, 0.1);
+}
+
 // ---- Recorded sound effects (data/sfx.js) ----
 // Kept apart from the voice cache, so they are never pushed out by recordings.
 const recorded = new Map(); // name → AudioBuffer[]
 const lastVariant = new Map();
-let sfxLoading = null;
+let sfxLoading = null, sfxLoaded = false;
 /** Load every recorded effect listed in data/sfx.js (once). */
 export function preloadSfx() {
   if (sfxLoading) return sfxLoading;
@@ -268,14 +232,18 @@ export function preloadSfx() {
         .then((d) => (d ? new Promise((res, rej) => a.decodeAudioData(d, res, rej)) : null)).catch(() => null)));
     const ok = bufs.filter(Boolean);
     if (ok.length) recorded.set(name, ok);
-  }));
+  })).then(() => { sfxLoaded = true; });
   return sfxLoading;
 }
 const hasFile = (name) => !!SFX_FILES[name];
-/** Play a recorded effect (a different variant than last time). False if it isn't loaded. */
+/**
+ * Play a recorded effect (a different variant than last time). True if it played, or if
+ * it is still loading (better a moment of silence than a different sound); false if
+ * there is no recording, so the caller plays the built-in one.
+ */
 function playRecorded(name, { rate = 1 } = {}) {
   const list = recorded.get(name);
-  if (!list) { preloadSfx(); return false; }
+  if (!list) { preloadSfx(); return hasFile(name) && !sfxLoaded; }
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === lastVariant.get(name)) i = (i + 1) % list.length;
   lastVariant.set(name, i);
@@ -287,23 +255,6 @@ function playRecorded(name, { rate = 1 } = {}) {
 }
 /** A recorded effect if there is one, else the built-in sound. */
 const fx = (name, synth, opts) => { if (!settings().sound) return; if (!playRecorded(name, opts)) synth(); };
-if (Object.keys(SFX_FILES).length) {
-  TAP.rec = () => playRecorded('tap') || TAP.thock();
-  NAV.rec = (dir = 1) => playRecorded(dir < 0 && hasFile('page-left') ? 'page-left' : 'page-right') || NAV.notes(dir);
-  if (hasFile('tap')) SOUND_CHOICES.tap.unshift(['rec', 'Recorded']);
-  if (hasFile('page-right')) SOUND_CHOICES.nav.unshift(['rec', 'Recorded']);
-}
-
-// Earlier sound names, so a saved choice still means something.
-const OLD = { tick: 'click', wood: 'thock', pop: 'drop', revolver: 'dial', whoosh: 'swipe', chime: 'notes' };
-/** The sound id in use for 'tap' or 'nav' (falls back to the first choice). */
-export function soundChoice(kind, id) {
-  const table = kind === 'tap' ? TAP : NAV;
-  const x = id in OLD && table.rec ? 'rec' : OLD[id] ?? id; // the old sounds give way to a recording
-  return x in table && table[x] ? x : SOUND_CHOICES[kind][0][0];
-}
-export const playSound = (kind, id, dir) => (kind === 'tap' ? TAP : NAV)[soundChoice(kind, id)]?.(dir);
-
 // The built-in fanfares, used until recorded ones are added.
 const arp = (notes, step, dur, opts) => () => notes.forEach((f, i) => tone(f, i * step, dur, opts));
 const GOAL = arp([784, 988, 1175, 1568], 0.11, 0.4, { vol: 0.11 });
@@ -326,16 +277,20 @@ export const sfx = {
   dayDone() { fx('day-done', LEVEL); },
   /** A word tile placed in (or taken out of) an answer. */
   tap() { fx('tile', () => tone(1200, 0, 0.04, { vol: 0.04 })); },
-  /** Sound for anything you press – picked in Settings (tapSound). */
+  /** Sound for anything you press (audio/sfx/tap-*.mp3). */
   press() {
     if (!settings().sound) return;
     const now = performance.now();
     if (now - lastPress < 45) return; // never a machine-gun of clicks
     lastPress = now;
-    playSound('tap', settings().tapSound);
+    if (!playRecorded('tap')) thock();
   },
-  /** Sound for changing page with the bottom menu – picked in Settings (navSound). */
-  spin(dir = 1) { if (settings().sound) { lastPress = performance.now(); playSound('nav', settings().navSound, dir); } },
+  /** Sound for changing page with the bottom menu (audio/sfx/page-*.mp3); dir +1 right, -1 left. */
+  spin(dir = 1) {
+    if (!settings().sound) return;
+    lastPress = performance.now();
+    if (!playRecorded(dir < 0 && hasFile('page-left') ? 'page-left' : 'page-right')) notes(dir);
+  },
 };
 
 export function haptic(pattern = 12) {

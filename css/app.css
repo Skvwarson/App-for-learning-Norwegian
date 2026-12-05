@@ -838,8 +838,6 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 /* Space between the pinned lesson/review header and what comes under it. */
 #view.focus-view > .lesson-head + *, #view.focus-view > .session-head + * { margin-top: 20px; }
 
-.sound-pick { flex-wrap: wrap; }
-.sound-pick button { font-size: .82rem; padding: 0 6px; flex: 1 0 auto; }
 
 /* On Settings / Me / Progress / My words the middle slot shows that page; hover reveals the tab
    you came from (tap goes back to it). */
@@ -976,3 +974,7 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .lock-uid { word-break: break-all; opacity: .8; }
 .gate-time-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .gate-time-row .input { flex: 1; min-width: 200px; }
+
+/* Race avatars with a profile photo */
+.avatar.has-photo { overflow: hidden; background: transparent; }
+.avatar.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
