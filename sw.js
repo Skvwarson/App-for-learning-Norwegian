@@ -1,7 +1,7 @@
 // Offline support. Network first (so updates show up immediately when online),
 // falling back to the cached copy when offline or when the network is very slow.
 // Keep VERSION in sync with APP_VERSION in js/core/version.js.
-const VERSION = 'norsk-na-v61';
+const VERSION = 'norsk-na-v62';
 // The Firebase SDK (accounts) comes from Google's CDN. Its files never change for a given
 // version, so they're kept cache-first: a signed-in device keeps syncing after being offline.
 // Keep in sync with SDK_VERSION in js/core/cloud.js.

@@ -17,7 +17,7 @@ service cloud.firestore {
     }
 
     function isAppOwner() {
-      return request.auth != null && request.auth.uid == 'PASTE_OWNER_UID_HERE';
+      return request.auth != null && request.auth.uid == 'kzVilkvgj3esPjKUyeraBhY1uUI2';
     }
 
     match /config/gate {

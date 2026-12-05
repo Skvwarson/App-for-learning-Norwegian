@@ -15,8 +15,8 @@ import { FIREBASE_CONFIG } from './firebase-config.js';
 import { account, cloudConfigured, onCloud } from './cloud.js';
 
 // The owner's Firebase user ID (Firebase console: Authentication, Users, "User UID").
-// Must match OWNER_UID in firestore.rules. While it's the placeholder the lock is off.
-export const OWNER_UID = 'PASTE_OWNER_UID_HERE';
+// Must match the ID in isAppOwner() in firestore.rules.
+export const OWNER_UID = 'kzVilkvgj3esPjKUyeraBhY1uUI2';
 
 const CACHE_KEY = 'norsk-na.gate'; // { opensAt, checkedAt } last opening time seen
 const POLL_MS = 60_000;
