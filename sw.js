@@ -1,7 +1,7 @@
 // Offline support. Network first (so updates show up immediately when online),
 // falling back to the cached copy when offline or when the network is very slow.
 // Keep VERSION in sync with APP_VERSION in js/core/version.js.
-const VERSION = 'norsk-na-v58';
+const VERSION = 'norsk-na-v61';
 // The Firebase SDK (accounts) comes from Google's CDN. Its files never change for a given
 // version, so they're kept cache-first: a signed-in device keeps syncing after being offline.
 // Keep in sync with SDK_VERSION in js/core/cloud.js.
@@ -12,10 +12,10 @@ const SHELL = [
   './js/main.js', './js/ui/dom.js', './js/ui/router.js', './js/ui/components.js', './js/ui/celebrate.js', './js/ui/icons.js', './js/ui/tour.js',
   './js/core/fsrs.js', './js/core/text.js', './js/core/store.js', './js/core/deck.js', './js/core/gamify.js',
   './js/core/course.js', './js/core/speech.js', './js/core/audio.js', './js/core/lexicon.js', './js/core/version.js', './js/core/today.js', './js/core/social.js',
-  './js/core/sync.js', './js/core/cloud.js', './js/core/firebase-config.js',
+  './js/core/sync.js', './js/core/cloud.js', './js/core/firebase-config.js', './js/core/gate.js',
   './js/views/home.js', './js/views/learn.js', './js/views/lesson.js', './js/views/review.js', './js/views/read.js',
   './js/views/speak.js', './js/views/roleplay.js', './js/views/practice.js', './js/views/words.js',
-  './js/views/progress.js', './js/views/settings.js', './js/views/onboarding.js', './js/views/friends.js', './js/views/account.js',
+  './js/views/progress.js', './js/views/settings.js', './js/views/onboarding.js', './js/views/friends.js', './js/views/account.js', './js/views/lock.js',
   './data/units.js', './data/units-a2.js', './data/recordings.js', './data/voiceovers.js', './data/sfx.js', './data/stories.js', './data/dictionary.js', './data/habits.js',
   './vendor/fonts/nunito-latin-wght-normal.woff2', './vendor/fonts/literata-latin-wght-normal.woff2',
 ];

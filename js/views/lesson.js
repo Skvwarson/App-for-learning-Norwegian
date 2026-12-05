@@ -175,7 +175,7 @@ function wordsStep(el, unit, next) {
         ex ? h('div.word-ex', h('span.no', tappable(ex.no, { sentence: ex.no, translation: ex.en, mark: false })), h('div.small.muted', ex.en)) : null);
     });
     add(el, header(),
-      h('div.words-note', h('b', 'Say each word out loud'), h('span', 'They are tested right after this. Saying them now makes speaking easier later.')),
+      h('div.words-note', h('div.nb', icon('mic', 20)), h('div', h('b', 'Say each word out loud'), h('span', 'Test comes next. Saying them now helps you speak later.'))),
       h('div.word-list', ...items),
       h('div.row.end', h('button.btn.primary.big', { onclick: () => quiz(chunk) }, 'I’m ready, test me ▸')));
     if (settings().autoplay) speak(chunk[0].no, { wait: true });

@@ -3,12 +3,29 @@ rules_version = '2';
 // Security rules for Norsk Nå (paste into Firebase console: Firestore Database, Rules, then Publish).
 //   users/{uid}  your saved progress: only you can read or write it.
 //   race/{uid}   your race card: everyone signed in can read it (that's the race), only you can write it.
+//   config/gate  the opening time { opensAt }: everyone can read it (also signed out, for the
+//                lock screen's countdown), only the owner can change it.
 // Everything else is closed.
+//
+// OWNER: the owner's Firebase user ID (Firebase console: Authentication, Users, "User UID").
+// Must be the same as OWNER_UID in js/core/gate.js.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isAppOwner() {
+      return request.auth != null && request.auth.uid == 'PASTE_OWNER_UID_HERE';
+    }
+
+    match /config/gate {
+      allow read: if true;
+      allow create, update: if isAppOwner()
+        && request.resource.data.keys().hasOnly(['opensAt', 'updatedAt'])
+        && request.resource.data.opensAt is int;
+      allow delete: if isAppOwner();
     }
 
     match /users/{uid} {
