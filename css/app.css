@@ -976,3 +976,7 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .lock-uid { word-break: break-all; opacity: .8; }
 .gate-time-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .gate-time-row .input { flex: 1; min-width: 200px; }
+
+/* Race avatars with a profile photo */
+.avatar.has-photo { overflow: hidden; background: transparent; }
+.avatar.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }

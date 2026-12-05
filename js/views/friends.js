@@ -3,10 +3,17 @@
 import { h, add, clear, progressBar } from '../ui/dom.js';
 import { raceSnapshot, raceFeed } from '../core/social.js';
 import { account, cloudConfigured } from '../core/cloud.js';
+import { settings } from '../core/store.js';
 
 const COLORS = ['#ba0c2f', '#00205b', '#23845a', '#b7790a', '#7a3db8', '#0f7c8c'];
 const colorFor = (name) => COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-const avatar = (p, size = 40) => h('div.avatar', { style: { width: `${size}px`, height: `${size}px`, background: colorFor(p.name), fontSize: `${size * 0.42}px` } }, p.name.charAt(0).toUpperCase());
+// Your own row shows your profile photo (Settings); without one, a coloured circle with the initial.
+const avatar = (p, size = 40) => {
+  const photo = p.you ? settings().photo : p.photo;
+  const box = { width: `${size}px`, height: `${size}px` };
+  if (photo) return h('div.avatar.has-photo', { style: box }, h('img', { src: photo, alt: '' }));
+  return h('div.avatar', { style: { ...box, background: colorFor(p.name), fontSize: `${size * 0.42}px` } }, p.name.charAt(0).toUpperCase());
+};
 const ago = (t, now) => { const hrs = Math.round((now - t) / 3600_000); return hrs < 1 ? 'just now' : hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} d ago`; };
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
