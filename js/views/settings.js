@@ -100,7 +100,8 @@ export function settingsView(root) {
         oninput: (e) => { fxLabel.textContent = `${Math.round(e.target.value * 100)}%`; update((st) => { st.settings.sfxVolume = Number(e.target.value); }); applyVolume(); },
         onchange: () => sfx.press(),
       }), 'Taps, page changes and answer sounds, on top of the volume above.'),
-      toggle('haptics', 'Vibration')),
+      toggle('haptics', 'Vibration'),
+      !gateEnabled() || isOwner() ? h('a.btn.ghost', { href: '#/sounds' }, 'Sound test') : null), // SOUND TEST (remove with js/views/sound-test.js)
     h('details.card.advanced',
       h('summary', h('b', 'Advanced')),
       h('div.stack',

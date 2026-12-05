@@ -1,7 +1,7 @@
 // Offline support. Network first (so updates show up immediately when online),
 // falling back to the cached copy when offline or when the network is very slow.
 // Keep VERSION in sync with APP_VERSION in js/core/version.js.
-const VERSION = 'norsk-na-v66';
+const VERSION = 'norsk-na-v68';
 // The Firebase SDK (accounts) comes from Google's CDN. Its files never change for a given
 // version, so they're kept cache-first: a signed-in device keeps syncing after being offline.
 // Keep in sync with SDK_VERSION in js/core/cloud.js.
@@ -16,6 +16,7 @@ const SHELL = [
   './js/views/home.js', './js/views/learn.js', './js/views/lesson.js', './js/views/review.js', './js/views/read.js',
   './js/views/speak.js', './js/views/roleplay.js', './js/views/practice.js', './js/views/words.js',
   './js/views/progress.js', './js/views/settings.js', './js/views/onboarding.js', './js/views/friends.js', './js/views/account.js', './js/views/lock.js',
+  './js/views/sound-test.js', // SOUND TEST (remove with js/views/sound-test.js)
   './data/units.js', './data/units-a2.js', './data/recordings.js', './data/voiceovers.js', './data/sfx.js', './data/stories.js', './data/dictionary.js', './data/habits.js',
   './vendor/fonts/nunito-latin-wght-normal.woff2', './vendor/fonts/literata-latin-wght-normal.woff2',
 ];
