@@ -33,26 +33,49 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
   const map = knowledgeMap();
   const wrap = h('span.tap-text');
   let start = true;
+  let prev = null; // the last word, so punctuation right after a known word turns green with it
   for (const tok of tokenize(text)) {
-    if (!tok.word) { add(wrap, tok.t); if (/[.!?:«"]/.test(tok.t)) start = true; continue; }
+    if (!tok.word) {
+      const [, punct, rest] = tok.t.match(/^([^\s]*)([\s\S]*)$/);
+      if (prev && punct) {
+        const p = h('span', { class: prev.classList.contains('w-mine') ? 'w-mine-p' : '' }, punct);
+        prev.punct = p;
+        add(wrap, p, rest);
+      } else add(wrap, tok.t);
+      if (/[.!?:«"]/.test(tok.t)) start = true;
+      prev = null;
+      continue;
+    }
     const atStart = start;
     start = false;
-    if (isName(tok.t, atStart)) { add(wrap, h('span.w-name', tok.t)); continue; }
-    const st = mark ? wordStatus(tok.t, map) : null;
+    const name = isName(tok.t, atStart);
+    const st = mark && !name ? wordStatus(tok.t, map) : null;
+    const open = () => wordSheet(tok.t, {
+      sentence, translation, src, name,
+      onChange: () => { const on = markedKnown(tok.t); el.classList.toggle('w-mine', on); el.punct?.classList.toggle('w-mine-p', on); onChange?.(); },
+    });
     const el = h('span.w', {
-      class: `${st ? `w-${st}` : (mark ? 'w-new' : '')}${markedKnown(tok.t) ? ' w-mine' : ''}`, tabindex: '0', role: 'button',
-      onclick: (e) => { e.stopPropagation(); wordSheet(tok.t, { sentence, translation, src, onChange: () => { el.classList.toggle('w-mine', markedKnown(tok.t)); onChange?.(); } }); },
-      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); el.click(); } },
+      class: `${st ? `w-${st}` : (mark && !name ? 'w-new' : '')}${!name && markedKnown(tok.t) ? ' w-mine' : ''}`, tabindex: '0', role: 'button',
+      onclick: (e) => { e.stopPropagation(); open(); },
+      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); open(); } },
     }, tok.t);
     add(wrap, el);
+    prev = el;
   }
   return wrap;
 }
 
 /** Bottom sheet with the meaning of a word + "add to deck" (sentence mining). */
-export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange } = {}) {
-  const info = lookup(word);
+export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false } = {}) {
   speak(word);
+  if (name) {
+    // A person's name: nothing to learn, so no meaning and no "add to deck".
+    modal(h('div.sheet.stack',
+      h('div.row.between', h('div.sheet-word', word), speakBtn(word)),
+      h('div.sheet-gloss', 'A name')), { cls: 'bottom' });
+    return;
+  }
+  const info = lookup(word);
   const lemmaDisplay = info.no || info.lemma;
   const meaning = h('input.input', { value: info.en, placeholder: 'Write the meaning in your own words', 'aria-label': 'Meaning' });
   const formNo = h('input.input', { value: info.source === 'none' ? word.toLowerCase() : lemmaDisplay, 'aria-label': 'Norwegian form to learn' });
@@ -88,9 +111,10 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
           },
         }, '＋ Add to my deck')),
     h('div.row.wrap',
-      mine ? null : h('button.btn.small.know-btn', {
-        onclick: () => { markKnown(info.lemma, true); m.close(); onChange?.(); },
-      }, '✓ I already know this'),
+      h('button.btn.small', {
+        class: mine ? 'ghost' : 'know-btn',
+        onclick: () => { markKnown(info.lemma, !mine); m.close(); onChange?.(); },
+      }, mine ? 'Undo “I know this”' : '✓ I already know this'),
       h('a.btn.ghost.small', { href: externalLinks(sentence || word).translate, target: '_blank', rel: 'noopener' }, 'Translate ↗')),
   );
   m = modal(body, { cls: 'bottom' });

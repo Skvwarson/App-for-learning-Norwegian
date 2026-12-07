@@ -4,7 +4,6 @@
 // different one each time, so it never sounds like a loop. Anything not listed
 // (or a file that fails to load) uses the built-in synthesized sound.
 //
-//   welcome     opening the app, only if the browser allows sound by itself (never on iPhone)
 //   tap         pressing any button or link
 //   tile        placing a word tile in an answer
 //   page-right  bottom menu turns right
@@ -19,7 +18,6 @@
 //   level-up    reached a new level
 //   day-done    everything in today's plan is done
 export const SFX_FILES = {
-  'welcome': 1,
   'tap': 1,
   'page-right': 1,
 };

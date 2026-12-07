@@ -84,7 +84,9 @@ function listenStep(el, unit, next) {
       onclick: () => (dialogue.classList.contains('audio-only') ? row.classList.toggle('peek') : enEl.classList.toggle('hidden')),
     },
       h('div.line-sp', sp),
-      h('div.line-main', h('div.line-no.no', tappable(no, { sentence: no, translation: en, src: `course:${unit.id}`, mark: false })), enEl),
+      h('div.line-main',
+        h('div.line-body', h('div', h('div.line-no.no', tappable(no, { sentence: no, translation: en, src: `course:${unit.id}`, mark: false })), enEl)),
+        h('div.line-dots', h('div', '· · ·'))),
       h('div.line-actions', speakBtn(no, { pitch: pitch(sp) })));
     row.dataset.i = i;
     return row;
@@ -132,7 +134,6 @@ function listenStep(el, unit, next) {
       audioOnly.classList.toggle('on', on);
       audioOnly.setAttribute('aria-pressed', String(on));
       lines.forEach((r) => r.classList.remove('peek'));
-      if (on) toast('Tap a line to show it.', { ms: 2500 });
     },
   }, 'Audio only');
   // Play/Stop keeps a fixed width on the left; the two toggles sit on the right, so nothing jumps.

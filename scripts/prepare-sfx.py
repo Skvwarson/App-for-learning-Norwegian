@@ -14,7 +14,7 @@ import pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # name: (peak level in dBFS, maximum length in seconds)
 SOUNDS = {
-    'welcome': (-16, 2.6), 'tap': (-18, 0.25), 'tile': (-18, 0.3), 'page-right': (-16, 0.6), 'page-left': (-16, 0.6),
+    'tap': (-18, 0.25), 'tile': (-18, 0.3), 'page-right': (-16, 0.6), 'page-left': (-16, 0.6),
     'correct': (-12, 0.9), 'almost': (-13, 0.9), 'wrong': (-14, 0.9), 'bonus': (-10, 1.5),
     'step-done': (-10, 2.0), 'streak': (-9, 2.5), 'lesson-done': (-8, 3.0), 'level-up': (-8, 3.0), 'day-done': (-8, 3.5),
 }

@@ -495,8 +495,6 @@ table.mini td.big { font-size: 1.6rem; font-family: var(--font-no); color: var(-
 @keyframes dayFill { from { background: var(--surface-2); color: var(--muted); transform: scale(.6); } 60% { transform: scale(1.25); } to { transform: scale(1); } }
 
 /* audio-only listening */
-.dialogue.audio-only .line:not(.peek) .line-main > * { display: none; }
-.dialogue.audio-only .line:not(.peek) .line-main::before { content: '🎧 · · ·'; color: var(--muted); letter-spacing: .2em; }
 .btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -979,20 +977,29 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .avatar.has-photo { overflow: hidden; background: transparent; }
 .avatar.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 
-/* Listen step: one row of controls; name sits close to its line; play button centred. */
+/* Listen step: one row of controls; name sits just above its line; play button centred. */
 .listen-bar { flex-wrap: nowrap; }
-.listen-bar .play-all { width: auto; flex: 1 1 auto; min-width: 0; }
+.listen-bar .play-all { width: 11.5em; flex: 0 1 11.5em; min-width: 0; }
 .listen-toggles { flex: none; }
-.line { align-items: center; }
-.line-actions { align-self: center; }
-@media (max-width: 520px) {
-  .line { row-gap: 2px; }
-  .line-sp { grid-column: 1; }
-  .line-actions { grid-column: 2; grid-row: 1 / span 2; }
-}
+.listen-toggles .btn.on { background: var(--accent-soft); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+@media (max-width: 400px) { .listen-toggles .btn.small { padding-inline: 10px; } .listen-bar .play-all { padding-inline: 8px; } }
+.line, .line { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; column-gap: 10px; align-items: center; }
+.line-sp { grid-column: 1; grid-row: 1; padding: 0; }
+.line-main { grid-column: 1; grid-row: 2; display: grid; }
+.line-actions { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+/* Text and the audio-only dots slide open/closed, so switching modes animates the height. */
+.line-body, .line-dots { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .42s ease-in-out, opacity .3s ease; }
+.line-body > *, .line-dots > * { min-height: 0; overflow: hidden; }
+.line-dots { grid-template-rows: 0fr; opacity: 0; color: var(--muted); letter-spacing: .2em; }
+.dialogue.audio-only .line:not(.peek) .line-body { grid-template-rows: 0fr; opacity: 0; }
+.dialogue.audio-only .line:not(.peek) .line-dots { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .line-body, .line-dots { transition: none; } }
+/* Between steps of a lesson only the content fades in. */
+.view-step > .lesson-body { animation: viewIn .26s cubic-bezier(.2, .8, .2, 1); }
+.cue { align-self: flex-start; }
 
 /* Words you marked "I already know this": light green. Names can't be tapped. */
-.w.w-mine { color: color-mix(in srgb, var(--ok) 78%, #8fe0b0); }
+.w.w-mine, .w-mine-p { color: color-mix(in srgb, var(--ok) 78%, #8fe0b0); }
 .know-btn { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .pill.known-mine { background: var(--ok-soft); color: var(--ok); align-self: flex-start; }
 

@@ -4,6 +4,7 @@ const routes = [];
 let mountEl = null;
 let cleanup = null;
 let onChange = null;
+let lastPath = '';
 
 export function route(pattern, view) {
   const keys = [];
@@ -29,11 +30,15 @@ export function render() {
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
       try {
         cleanup = r.view(mountEl, params) ?? null;
-        mountEl.classList.add('view-enter'); // gentle fade-in between screens
+        // Gentle fade-in between screens. Between steps of the same lesson only the content
+        // fades, so the header stays put.
+        const unitOf = (p) => p.match(/^\/lesson\/([^/]+)\//)?.[1];
+        mountEl.classList.add(unitOf(path) && unitOf(path) === unitOf(lastPath) ? 'view-step' : 'view-enter');
       } catch (e) {
         console.error(e);
         mountEl.textContent = `Something went wrong: ${e.message}`;
       }
+      lastPath = path;
       onChange?.(r.pattern, params);
       window.scrollTo(0, 0);
       return;
@@ -45,7 +50,10 @@ export function render() {
 export function start(el, { changed } = {}) {
   mountEl = el;
   onChange = changed;
-  el.addEventListener('animationend', (e) => { if (e.target === el) el.classList.remove('view-enter'); });
+  el.addEventListener('animationend', (e) => {
+    if (e.target === el) el.classList.remove('view-enter');
+    if (e.target.parentElement === el && el.classList.contains('view-step')) el.classList.remove('view-step');
+  });
   addEventListener('hashchange', render);
   render();
 }
