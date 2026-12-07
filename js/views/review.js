@@ -6,7 +6,7 @@ import { icon } from '../ui/icons.js';
 import { h, clear, sfx, haptic, floatXp, confetti, progressBar, toast, add } from '../ui/dom.js';
 import { tappable, speakBtn, answerInput, tilesWidget, ratingBar, diffView, genderTag, posHint } from '../ui/components.js';
 import { buildQueue, getCard, rateCard, markSeen, chooseExercise, deckStats, forecast, knowledgeMap } from '../core/deck.js';
-import { checkAnswer, makeCloze, shuffle, words as wordsOf } from '../core/text.js';
+import { checkAnswer, makeCloze, shuffle, similarity, words as wordsOf } from '../core/text.js';
 import { speak, canSpeakNorwegian, stopSpeaking } from '../core/speech.js';
 import { addXp, createCombo, maybeBonus, reviewXp, unlock, checkWordAchievements, todayXp, dailyGoal } from '../core/gamify.js';
 import { State, Rating } from '../core/fsrs.js';
@@ -247,9 +247,11 @@ export function reviewView(root, params = {}) {
       if (ok) { correct++; combo.hit(); } else { combo.miss(); if (wasFirstSee) firstMisses++; }
       if (res.verdict === 'self') ok ? sfx.correct(combo.value) : sfx.wrong();
       let xp = reviewXp(g, combo);
+      // No XP for an empty answer or one that's less than 20 % like the right one.
+      if (res.verdict === 'wrong' && similarity(res.given ?? '', String(res.expected ?? '')) < 0.2) xp = 0;
       const bonus = ok ? maybeBonus() : 0;
       xpEarned += addXp(xp, 'review');
-      floatXp(Math.round(xp), stage.querySelector('.rate.r' + g) ?? head);
+      if (xp > 0) floatXp(Math.round(xp), stage.querySelector('.rate.r' + g) ?? head);
       if (bonus) {
         xpEarned += addXp(bonus, 'bonus');
         sfx.bonus();

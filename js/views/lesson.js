@@ -17,12 +17,25 @@ import { nextStepBlock, flushCelebrations } from '../ui/celebrate.js';
 
 const CHUNK = 5; // working-memory friendly chunk size
 
+/** A slow, eased scroll that brings el to the middle of the screen. */
+function glideTo(el, ms = 700) {
+  const r = el.getBoundingClientRect();
+  const from = scrollY, to = Math.max(0, from + r.top + r.height / 2 - innerHeight / 2);
+  if (Math.abs(to - from) < 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) { scrollTo(0, to); return; }
+  const t0 = performance.now();
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+  const tick = (t) => { const k = Math.min(1, (t - t0) / ms); scrollTo(0, from + (to - from) * ease(k)); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
 export function lessonView(root, { unitId, step }) {
   const unit = unitById(unitId);
   if (!unit) { add(root, h('p', 'Unit not found.')); return; }
   const st = lesson(unitId);
-  const cur = step && STEPS.includes(step) ? step : st.step || 'intro';
-  if (STEPS.indexOf(cur) > STEPS.indexOf(st.step) && !st.done) setLesson(unitId, { step: cur });
+  // Steps go in order: a step you haven't reached yet opens the one you're on instead.
+  const reached = st.done ? STEPS.length - 1 : Math.max(0, STEPS.indexOf(st.step || 'intro'));
+  const asked = step && STEPS.includes(step) ? step : st.step || 'intro';
+  const cur = STEPS.indexOf(asked) > reached ? STEPS[reached] : asked;
 
   const idx = UNITS.indexOf(unit) + 1;
   const go = (s) => navigate(`#/lesson/${unitId}/${s}`);
@@ -37,11 +50,15 @@ export function lessonView(root, { unitId, step }) {
     h('div.lesson-head',
       h('a.icon-btn', { href: '#/learn', 'aria-label': 'Back to course' }, '✕'),
       h('div.lesson-title', h('div.small.muted', `Unit ${idx}`, h('span.lt-step', ` · ${STEP_LABELS[cur]}`)), h('div.strong', unit.title)),
-      h('div.steps', ...STEPS.filter((s) => s !== 'done').map((s) => h('a.step-dot', {
-        href: `#/lesson/${unitId}/${s}`,
-        class: `${s === cur ? 'active' : ''} ${STEPS.indexOf(s) < STEPS.indexOf(lesson(unitId).step) || lesson(unitId).done ? 'done' : ''}`,
-        title: STEP_LABELS[s],
-      }, h('span', STEP_LABELS[s]))))),
+      h('div.steps', ...STEPS.filter((s) => s !== 'done').map((s) => {
+        const open = STEPS.indexOf(s) <= reached;
+        return h(open ? 'a.step-dot' : 'span.step-dot.locked', {
+          href: open ? `#/lesson/${unitId}/${s}` : null,
+          'aria-disabled': open ? null : 'true',
+          class: `${s === cur ? 'active' : ''} ${STEPS.indexOf(s) < STEPS.indexOf(lesson(unitId).step) || lesson(unitId).done ? 'done' : ''}`,
+          title: STEP_LABELS[s],
+        }, h('span', STEP_LABELS[s]));
+      }))),
   );
   const body = h('div.lesson-body');
   add(root, body);
@@ -67,14 +84,12 @@ function introStep(el, unit, next) {
     h('div.unit-badge', unit.title),
     h('h2', unit.subtitle),
     h('div.card.stack',
-      h('div.kicker', '🎯 After this lesson you can'),
-      h('p.lead', unit.goal)),
+      h('div.kicker', 'New words'),
+      h('p.lead.no', [...unit.words.slice(0, 4).map((w) => w.no), unit.words.length > 4 ? `+${unit.words.length - 4}` : null].filter(Boolean).join(' · '))),
     h('div.card.stack',
-      h('div.kicker', '🎬 The scene'),
-      h('p', unit.scene),
-      h('div.kicker', '👂 Listen for'),
-      h('p', unit.focus.replace(/^Listen:\s*/, ''))),
-    h('p.small.muted', 'About 10-15 minutes. You can stop after any step.'),
+      h('div.kicker', 'Scene'),
+      h('p', unit.scene)),
+    h('p.small.muted', `${unit.words.length} words · 5 steps · about 12 min`),
     h('button.btn.primary.big', { onclick: next }, 'Start ▸')));
 }
 
@@ -267,7 +282,7 @@ function grammarStep(el, unit, next) {
       add(area, h('div.row.end', cont));
       // The keyboard closes first, then the page scrolls down so Continue is in view.
       document.activeElement?.blur?.();
-      setTimeout(() => { cont.focus({ preventScroll: true }); cont.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250);
+      setTimeout(() => { cont.focus({ preventScroll: true }); glideTo(cont); }, 300);
     };
     const count = h('div.small.muted', `Exercise ${Math.min(i + 1, g.drills.length)} of ${g.drills.length}`);
     if (d.type === 'order') {
@@ -337,30 +352,32 @@ function practiceStep(el, unit, next) {
   const older = shuffle(allCards().filter((c) => c.unit && c.unit < unit.id && c.srs.state === State.Review)).slice(0, 3);
   for (const c of older) tasks.push({ type: 'produce', w: { no: c.no, en: c.en, alt: c.alt }, old: true });
 
+  // A task you get wrong comes back at the end, so practice only ends when every task is right.
   const list = shuffle(tasks);
+  const total = list.length;
   let i = 0, right = 0;
   const combo = createCombo();
   const run = () => {
     clear(el);
     if (i >= list.length) {
-      const pct = list.length ? right / list.length : 1;
+      const pct = total ? right / total : 1;
       add(el, h('div.stack.center-col', h('div.big-emoji', pct > 0.85 ? '🔥' : '💪'),
-        h('h2', `${right} / ${list.length}`),
+        h('h2', `${right} / ${total} right the first time`),
         h('button.btn.primary.big', { onclick: () => { addXp(20, 'practice'); next(); } }, 'Next: conversation ▸')));
       return;
     }
     const t = list[i];
     const fb = h('div.feedback');
     const after = (ok, expected, given) => {
-      if (ok) { right++; combo.hit(); sfx.correct(combo.value); haptic(10); addXp(5 * combo.multiplier(), 'practice'); add(fb, h('div.good', '✓ ', h('span.no', expected))); }
-      else { combo.miss(); sfx.wrong(); haptic([30, 30, 30]); add(fb, h('div.bad', 'Answer: ', diffView(given ?? '', expected))); }
+      if (ok) { if (!t.again) right++; combo.hit(); sfx.correct(combo.value); haptic(10); addXp(5 * combo.multiplier(), 'practice'); add(fb, h('div.good', '✓ ', h('span.no', expected))); }
+      else { combo.miss(); sfx.wrong(); haptic([30, 30, 30]); add(fb, h('div.bad', 'Answer: ', diffView(given ?? '', expected)), h('div.small.muted', 'This one comes back at the end.')); list.push({ ...t, again: true }); }
       // One voice: the Teacher. Inflected forms without a recording fall back to the word itself.
       if (hasTeacher(expected)) speak(expected, { teacher: true }); else if (t.w) speak(t.w.no, { teacher: true });
       const cont = h('button.btn.primary', { onclick: () => { i++; run(); } }, 'Continue ▸');
       add(el, h('div.row.end', cont));
       setTimeout(() => cont.focus(), 30);
     };
-    add(el, h('div.chunk-head', h('div.small.muted', `${i + 1} / ${list.length}${t.old ? ' · from an earlier unit' : ''}`), progressBar(i / list.length),
+    add(el, h('div.chunk-head', h('div.small.muted', `${Math.min(i + 1, total)} / ${total}${t.again ? ' · again' : t.old ? ' · from an earlier unit' : ''}`), progressBar(Math.min(i, total) / total),
       combo.value >= 3 ? h('div.combo', `🔥 ×${combo.value}`) : null));
     if (t.type === 'cloze') {
       const inp = answerInput({ expected: t.cz.answer, onSubmit: (v) => { inp.setDisabled(true); const r = checkAnswer(v, t.cz.answer); after(r.verdict !== 'wrong', t.cz.answer, v); } });

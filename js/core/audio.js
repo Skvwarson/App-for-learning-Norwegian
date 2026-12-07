@@ -84,7 +84,8 @@ export function stopBuffer() {
 }
 
 /** Play a decoded recording. Resolves true when it has played to the end, false if stopped. */
-export function playBuffer(buffer, rate = 1) {
+/** Play a decoded buffer; `from`/`dur` (seconds) play only part of it (one word of a sentence). */
+export function playBuffer(buffer, rate = 1, from = 0, dur) {
   const c = audioContext();
   if (!c || !buffer) return Promise.resolve(false);
   stopBuffer();
@@ -97,7 +98,7 @@ export function playBuffer(buffer, rate = 1) {
     current = s;
     const prevStop = s.stop.bind(s);
     s.stop = (...a) => { resolve(false); return prevStop(...a); };
-    s.start(0);
+    if (dur != null) s.start(0, from, dur); else s.start(0, from);
   });
   currentEnd = done;
   return done;
