@@ -1032,4 +1032,4 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .duel-them { background: var(--navy); border-radius: 99px; }
 
 /* Steps you haven't reached yet can't be opened. */
-.step-dot.locked { cursor: not-allowed; }
+.step-dot.locked { cursor: default; }

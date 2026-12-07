@@ -84,12 +84,14 @@ function introStep(el, unit, next) {
     h('div.unit-badge', unit.title),
     h('h2', unit.subtitle),
     h('div.card.stack',
-      h('div.kicker', 'New words'),
-      h('p.lead.no', [...unit.words.slice(0, 4).map((w) => w.no), unit.words.length > 4 ? `+${unit.words.length - 4}` : null].filter(Boolean).join(' · '))),
+      h('div.kicker', '🎯 After this lesson you can'),
+      h('p.lead', unit.goal)),
     h('div.card.stack',
-      h('div.kicker', 'Scene'),
-      h('p', unit.scene)),
-    h('p.small.muted', `${unit.words.length} words · 5 steps · about 12 min`),
+      h('div.kicker', '🎬 The scene'),
+      h('p', unit.scene),
+      h('div.kicker', '👂 Listen for'),
+      h('p', unit.focus.replace(/^Listen:\s*/, ''))),
+    h('p.small.muted', 'About 10-15 minutes. You can stop after any step.'),
     h('button.btn.primary.big', { onclick: next }, 'Start ▸')));
 }
 
@@ -282,7 +284,7 @@ function grammarStep(el, unit, next) {
       add(area, h('div.row.end', cont));
       // The keyboard closes first, then the page scrolls down so Continue is in view.
       document.activeElement?.blur?.();
-      setTimeout(() => { cont.focus({ preventScroll: true }); glideTo(cont); }, 300);
+      setTimeout(() => { cont.focus({ preventScroll: true }); glideTo(cont, 450); }, 60);
     };
     const count = h('div.small.muted', `Exercise ${Math.min(i + 1, g.drills.length)} of ${g.drills.length}`);
     if (d.type === 'order') {

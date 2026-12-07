@@ -11,7 +11,6 @@ import { normalize } from './text.js';
 import { loadBuffer, playBuffer, stopBuffer, applyMasterVolume, untilQuiet } from './audio.js';
 import { recordingEntries } from '../../data/recordings.js';
 import { VOICEOVERS } from '../../data/voiceovers.js';
-import { WORD_TIMES } from '../../data/word-times.js';
 
 const hasWindow = typeof window !== 'undefined';
 const synth = hasWindow ? window.speechSynthesis : null;
@@ -171,24 +170,6 @@ function teacherFor(text) {
 }
 export const hasTeacher = (text) => !!teacherFor(clean(text));
 
-const WORDS_RE = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
-/** Word i of a recorded sentence, cut from that recording: { url, from, dur } or null. */
-export function wordClip(sentence, i) {
-  const url = recordingFor(clean(sentence));
-  const times = url && WORD_TIMES[url];
-  if (!times || times.length !== (String(sentence).match(WORDS_RE) ?? []).length || !times[i]) return null;
-  const [a, b] = times[i];
-  return { url, from: a, dur: Math.max(0.12, b - a) };
-}
-/** Play one word in the voice of the person who said the sentence. Resolves false if it can't. */
-export async function speakClip(clip) {
-  if (!clip) return false;
-  stopSpeaking();
-  const id = playId;
-  const buf = await loadBuffer(clip.url);
-  if (id !== playId || !buf) return false;
-  return playBuffer(buf, 1, clip.from, clip.dur);
-}
 
 /** Start loading the recording of this text now, so it plays without delay later. */
 export function preload(text) {
