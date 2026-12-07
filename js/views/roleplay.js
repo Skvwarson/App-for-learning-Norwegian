@@ -43,6 +43,17 @@ export function judgeLine(given, line, name) {
   return 'wrong';
 }
 
+/** Say a model answer with real recordings only. Your name has no recording, so a line with
+ * {name} plays the recorded parts around it and skips the name. */
+async function sayModel(line) {
+  const parts = line.model.split('{name}').map((x) => x.trim()).filter((x) => /\p{L}/u.test(x));
+  for (const part of parts) {
+    if (await speak(part, { recorded: true })) continue;
+    // No recording of the whole part: try its sentences one by one ("Hei!" + "Jeg heter").
+    for (const bit of part.match(/[^.!?]+[.!?]?/g) ?? []) if (/\p{L}/u.test(bit)) await speak(bit.trim(), { recorded: true });
+  }
+}
+
 const RETRY_MS = 15 * 60_000;   // missed lines come back after 15 minutes
 const MAX_TRIES = 3;             // after three wrong tries the answer is shown
 
@@ -164,7 +175,7 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         log.push(e); p++; save(); p--;
         clear(controls);
         add(controls, h('div.small.muted.center', 'This line comes back in 15 minutes.'));
-        speak(model, { recorded: true }).then(() => { if (alive) setTimeout(() => { p++; step(); }, 700); });
+        sayModel(line).then(() => { if (alive) setTimeout(() => { p++; step(); }, 700); });
       },
     });
     const maxHint = maxHintLevel(model);

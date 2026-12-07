@@ -1015,7 +1015,6 @@ body.locked .topbar, body.locked .tabbar { display: none; }
   .lesson-head > .steps .step-dot.done::before { background: var(--ok); }
   .lesson-head > .steps .step-dot.active::before { background: var(--accent); }
 }
-}
 
 /* Role-play: replay and EN sit next to the bubble, outside it. */
 .bubble-row { display: flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; }
@@ -1031,3 +1030,6 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .duel-bar { gap: 3px; background: none; }
 .duel-me { background: var(--accent); border-radius: 99px; }
 .duel-them { background: var(--navy); border-radius: 99px; }
+
+/* Steps you haven't reached yet can't be opened. */
+.step-dot.locked { cursor: not-allowed; }

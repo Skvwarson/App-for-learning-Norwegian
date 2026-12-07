@@ -3,7 +3,7 @@
 
 import { h, clear, modal, toast, sfx, haptic, add } from './dom.js';
 import { tokenize, normalize, words, escapeHtml } from '../core/text.js';
-import { speak } from '../core/speech.js';
+import { speak, wordClip, speakClip } from '../core/speech.js';
 import { lookup, externalLinks } from '../core/lexicon.js';
 import { addCard, wordStatus, knowledgeMap, markKnown, markedKnown, previewRatings, lemmaKey } from '../core/deck.js';
 import { formatDelay } from '../core/fsrs.js';
@@ -34,6 +34,7 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
   const wrap = h('span.tap-text');
   let start = true;
   let prev = null; // the last word, so punctuation right after a known word turns green with it
+  let wi = 0;      // word number in the sentence, to cut that word from its recording
   for (const tok of tokenize(text)) {
     if (!tok.word) {
       const [, punct, rest] = tok.t.match(/^([^\s]*)([\s\S]*)$/);
@@ -48,10 +49,12 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
     }
     const atStart = start;
     start = false;
+    const clip = text === sentence ? wordClip(sentence, wi) : null;
+    wi++;
     const name = isName(tok.t, atStart);
     const st = mark && !name ? wordStatus(tok.t, map) : null;
     const open = () => wordSheet(tok.t, {
-      sentence, translation, src, name,
+      sentence, translation, src, name, clip,
       onChange: () => { const on = markedKnown(tok.t); el.classList.toggle('w-mine', on); el.punct?.classList.toggle('w-mine-p', on); onChange?.(); },
     });
     const el = h('span.w', {
@@ -66,15 +69,20 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
 }
 
 /** Bottom sheet with the meaning of a word + "add to deck" (sentence mining). */
-export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false } = {}) {
-  // Only the Teacher's real recording of a word plays, never the device's synthetic voice.
-  const sayWord = () => speak(word, { teacher: true }).then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })));
+export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false, clip = null } = {}) {
+  // The word in the voice of the person who said the sentence (cut from their recording);
+  // otherwise the Teacher's recording. Never the device's synthetic voice.
+  const sayWord = () => speakClip(clip).then((ok) => ok || speak(word, { teacher: true }))
+    .then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })));
   sayWord();
+  const sayBtn = h('button.icon-btn.speak', { type: 'button', title: 'Listen', 'aria-label': 'Listen', onclick: sayWord }, icon('wave', 18));
+  const context = sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null;
   if (name) {
-    // A person's name: nothing to learn, so no meaning and no "add to deck".
+    // A person's name: same sheet as a word, but nothing to learn, so no "add to deck".
     modal(h('div.sheet.stack',
-      h('div.row.between', h('div.sheet-word', word), speakBtn(word, { teacher: true })),
-      h('div.sheet-gloss', 'A name')), { cls: 'bottom' });
+      h('div.row.between', h('div', h('div.sheet-word', word)), sayBtn),
+      h('div.sheet-gloss', 'A name'),
+      context), { cls: 'bottom' });
     return;
   }
   const info = lookup(word);
@@ -86,10 +94,9 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
   const body = h('div.sheet.stack',
     h('div.row.between',
       h('div', h('div.sheet-word', word), info.lemma !== word.toLowerCase() && info.source !== 'none' ? h('div.muted.small', `→ ${lemmaDisplay}`) : null),
-      h('button.icon-btn.speak', { type: 'button', 'aria-label': 'Listen', onclick: sayWord }, icon('wave', 18))),
+      sayBtn),
     info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
-    sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null,
-    mine ? h('div.pill.known-mine', '✓ You know this') : null,
+    context,
     info.card
       ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`)
       : h('div.stack.tight',

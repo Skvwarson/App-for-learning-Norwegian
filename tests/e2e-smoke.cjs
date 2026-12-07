@@ -94,19 +94,39 @@ async function tapAllTiles(page) {
   }
   log('grammar ok');
   await page.click('text=Next: practice ▸');
-  for (let i = 0; i < 24; i++) {
+  // A wrong task comes back at the end: remember the answer shown and type it the second time.
+  // Two "listen and type" tasks share one prompt, so keep every answer seen per prompt and
+  // cycle through them until the right one is accepted.
+  const seen = new Map(), lastShown = new Map();
+  const tries = new Map();
+  const learned = { get: (k) => { const all = seen.get(k) ?? []; if (!all.length) return undefined; const n = tries.get(k) ?? 0; tries.set(k, n + 1); return all[(all.length - 1 + n) % all.length]; } };
+  for (let i = 0; i < 60; i++) {
     // Wait until the next exercise (or the end of practice) is on screen.
     await page.locator('.answer:not([disabled]), .tile-pool .tile').or(page.getByText('Next: conversation ▸')).first().waitFor({ timeout: 8000 });
     if (await page.$('text=Next: conversation ▸')) break;
     if (i === 1) await shot('08-practice');
+    const key = (await page.textContent('.prompt')).trim();
     const inp = await page.$('.answer:not([disabled])');
-    if (inp) { await inp.fill('hei'); await page.click('.answer-row .btn.primary'); }
+    if (inp) { await inp.fill(learned.get(key) ?? 'hei'); await page.click('.answer-row .btn.primary'); }
     else {
+      const want = learned.get(key);
+      if (want) {
+        for (const w of want.replace(/[.!?]$/, '').split(' ')) {
+          const tile = page.locator('.tile-pool .tile', { hasText: new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first();
+          if (await tile.count()) await tile.click();
+        }
+      }
       await tapAllTiles(page);
       const chk = await page.$('text=Check');
       if (chk) await chk.click();
     }
     await page.waitForSelector('text=Continue ▸', { timeout: 8000 });
+    const shown = await page.$('.feedback .bad .diff');
+    if (shown) {
+      const a = (await shown.textContent()).replace(/\s+/g, ' ').trim();
+      seen.set(key, [...new Set([...(seen.get(key) ?? []), a])]);
+      lastShown.set(key, a);
+    } else lastShown.delete(key);
     await page.click('text=Continue ▸');
   }
   log('practice ok');
@@ -223,7 +243,7 @@ async function tapAllTiles(page) {
   const phone = await browser.newContext({ ...require('playwright').devices['iPhone 13'] });
   const p3 = await phone.newPage();
   p3.on('pageerror', (e) => errors.push('phone pageerror: ' + e.message));
-  await p3.addInitScript(() => localStorage.getItem('norsk-na.v1') || localStorage.setItem('norsk-na.v1', JSON.stringify({ game: { onboarded: true, toured: true }, settings: { name: 'Alex', autoplay: false } })));
+  await p3.addInitScript(() => localStorage.getItem('norsk-na.v1') || localStorage.setItem('norsk-na.v1', JSON.stringify({ game: { onboarded: true, toured: true }, settings: { name: 'Alex', autoplay: false }, lessons: { u01: { step: 'words', done: false, wordsDone: 0 } } })));
   await p3.goto(BASE + '#/lesson/u01/words');
   await p3.tap('text=I’m ready, test me ▸');
   await p3.waitForSelector('.choice:not(:disabled)');
