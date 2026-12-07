@@ -19,7 +19,7 @@ import { progressView, meView } from './views/progress.js';
 import { friendsView } from './views/friends.js';
 import { settingsView } from './views/settings.js';
 import { accountView } from './views/account.js';
-import { soundTestView } from './views/sound-test.js'; // SOUND TEST (remove with js/views/sound-test.js)
+import { soundTestView } from './views/sound-test.js'; // SOUND TEST (owner-only panel, js/views/sound-test.js)
 import { initCloud, onCloud } from './core/cloud.js';
 import { initGate, gateOpen, onGate } from './core/gate.js';
 import { lockView } from './views/lock.js';
@@ -57,7 +57,7 @@ route('/friends', friendsView);
 route('/me', meView);
 route('/settings', settingsView);
 route('/account', accountView);
-route('/sounds', soundTestView); // SOUND TEST (remove with js/views/sound-test.js)
+route('/sounds', soundTestView); // SOUND TEST (owner-only panel, js/views/sound-test.js)
 
 // ---------- Chrome ----------
 const TABS = [

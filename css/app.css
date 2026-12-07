@@ -978,3 +978,32 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 /* Race avatars with a profile photo */
 .avatar.has-photo { overflow: hidden; background: transparent; }
 .avatar.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* Listen step: one row of controls; name sits close to its line; play button centred. */
+.listen-bar { flex-wrap: nowrap; }
+.listen-bar .play-all { width: auto; flex: 1 1 auto; min-width: 0; }
+.listen-toggles { flex: none; }
+.line { align-items: center; }
+.line-actions { align-self: center; }
+@media (max-width: 520px) {
+  .line { row-gap: 2px; }
+  .line-sp { grid-column: 1; }
+  .line-actions { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* Words you marked "I already know this": light green. Names can't be tapped. */
+.w.w-mine { color: color-mix(in srgb, var(--ok) 78%, #8fe0b0); }
+.know-btn { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.pill.known-mine { background: var(--ok-soft); color: var(--ok); align-self: flex-start; }
+
+/* Lesson header: the step bar keeps one width, whatever the step's name. */
+@media (max-width: 640px) {
+  .lesson-head:has(> .steps) .lesson-title { flex: 1 1 auto; max-width: none; }
+  .lesson-head > .steps { flex: 0 0 96px; width: 96px; min-width: 96px; }
+}
+
+/* Role-play: replay and EN sit on the right of the bubble. */
+.bubble-tools { justify-content: flex-end; }
+
+/* Review: after a wrong answer only "Again" can be tapped. */
+.rate-bar.only-again .rate:not(.r1) { opacity: .35; pointer-events: none; }

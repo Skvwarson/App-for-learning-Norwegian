@@ -1,19 +1,22 @@
-// SOUND TEST PANEL (temporary). Tap through every sound the app makes, to choose
-// which ones to change. Everything lives in this one file (also its styles).
+// Sound test panel (owner only): tap through every sound the app makes, to choose
+// which ones to change. Reached from Settings → Sound → "Sound test" (#/sounds).
+// Everything lives in this one file (also its styles); the other lines that belong
+// to it are marked "SOUND TEST" in js/main.js, js/views/settings.js and sw.js.
 //
-// To remove it, delete this file and the lines marked "SOUND TEST" in:
-//   js/main.js (import + route), js/views/settings.js (button + import), sw.js (SHELL entry).
+// Only the owner's account sees it. It's a public static site, so this only hides
+// the screen; the file itself is public like every other file.
 
-import { h, add, sfx } from '../ui/dom.js';
+import { h, add, sfx, builtIn } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { settings } from '../core/store.js';
 import { audioContext, effectsOut, loadBuffer } from '../core/audio.js';
 import { playFile, stopSpeaking } from '../core/speech.js';
+import { isOwner } from '../core/gate.js';
 import { SFX_FILES } from '../../data/sfx.js';
 import { VOICEOVERS } from '../../data/voiceovers.js';
 import { recordingEntries } from '../../data/recordings.js';
 
-// ---------- Panel output: everything played from here goes through one gain, so Stop can cut it ----------
+// Recorded files played from here go through one gain, so Stop can cut them at once.
 let out = null;
 function panelOut() {
   const a = audioContext();
@@ -25,94 +28,6 @@ function stopAll() {
   if (out) { try { out.disconnect(); } catch { /* already */ } out = null; }
   stopSpeaking();
 }
-
-// ---------- The built-in designs (copied from js/ui/dom.js before v65, when Settings had the pickers) ----------
-const vary = (amt) => 1 + (Math.random() * 2 - 1) * amt;
-let noiseBuf = null;
-function noise(a) {
-  if (!noiseBuf || noiseBuf.sampleRate !== a.sampleRate) {
-    noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  return noiseBuf;
-}
-function env(a, t0, vol, tau, attack = 0.002) {
-  const g = a.createGain();
-  g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(vol, t0 + attack);
-  g.gain.setTargetAtTime(0, t0 + attack, tau);
-  return g;
-}
-const lowpass = (a, f, dest) => { const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; lp.Q.value = 0.5; lp.connect(dest); return lp; };
-function strike(start, { f, to, glide = 0.02, vol, tau, attack = 0.002, partials = [[1, 1, 1]], lp = 4000 }) {
-  const a = audioContext(), o0 = panelOut(); if (!a || !o0) return;
-  const t0 = a.currentTime + start, filt = lowpass(a, lp, o0);
-  for (const [ratio, amp, tm = 1] of partials) {
-    const o = a.createOscillator(), g = env(a, t0, vol * amp, tau * tm, attack);
-    o.frequency.setValueAtTime(f * ratio, t0);
-    if (to) o.frequency.exponentialRampToValueAtTime(to * ratio, t0 + glide);
-    o.connect(g).connect(filt);
-    o.start(t0); o.stop(t0 + attack + tau * tm * 8);
-  }
-}
-function hiss(start, { vol, tau, dur, hp = 300, lp = 4000, from, to, q = 1.2 }) {
-  const a = audioContext(), o0 = panelOut(); if (!a || !o0) return;
-  const t0 = a.currentTime + start, len = dur ?? tau * 8, src = a.createBufferSource();
-  src.buffer = noise(a);
-  const hpf = a.createBiquadFilter(); hpf.type = 'highpass'; hpf.frequency.value = hp;
-  let chain = src.connect(hpf);
-  if (from) {
-    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
-    bp.frequency.setValueAtTime(from, t0); bp.frequency.exponentialRampToValueAtTime(to, t0 + len);
-    chain = chain.connect(bp);
-  }
-  let g;
-  if (dur) {
-    g = a.createGain();
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + len * 0.4); g.gain.linearRampToValueAtTime(0, t0 + len);
-  } else g = env(a, t0, vol, tau, 0.0008);
-  chain.connect(g).connect(lowpass(a, lp, o0));
-  src.start(t0, Math.random() * 1.5, len + 0.02);
-}
-const BAR = [[1, 1, 1], [3.93, 0.28, 0.32], [9.2, 0.07, 0.14]];
-const mallet = (start, f, vol, tau = 0.075) => { strike(start, { f, vol, tau, attack: 0.0015, partials: BAR, lp: 5200 }); hiss(start, { vol: vol * 0.12, tau: 0.0015, hp: 600, lp: 2500 }); };
-const PENTA = [392, 440, 493.88, 587.33, 659.25];
-let lastNote = -1;
-
-const TAP = {
-  thock: () => {
-    const p = vary(0.04);
-    strike(0, { f: 300 * p, to: 185 * p, glide: 0.022, vol: 0.28 * vary(0.1), tau: 0.011, partials: [[1, 1, 1], [2.6, 0.2, 0.5]], lp: 1500 });
-    hiss(0, { vol: 0.06, tau: 0.0025, hp: 900, lp: 3500 });
-  },
-  drop: () => { const p = vary(0.07); strike(0, { f: 430 * p, to: 1150 * p, glide: 0.035, vol: 0.22 * vary(0.1), tau: 0.016, attack: 0.003, lp: 2800 }); },
-  marimba: () => {
-    let i; do i = Math.floor(Math.random() * PENTA.length); while (i === lastNote);
-    lastNote = i; mallet(0, PENTA[i], 0.16 * vary(0.1), 0.06);
-  },
-  click: () => {
-    hiss(0, { vol: 0.13 * vary(0.12), tau: 0.0022, hp: 1400, lp: 5500 });
-    strike(0, { f: 160, to: 115, glide: 0.01, vol: 0.12, tau: 0.007, lp: 700 });
-  },
-};
-const NAV = {
-  notes: (dir) => {
-    const [a, b] = dir < 0 ? [783.99, 587.33] : [587.33, 783.99];
-    mallet(0, a, 0.12, 0.07); mallet(0.075, b, 0.15, 0.1);
-  },
-  swipe: (dir) => {
-    const [from, to] = dir < 0 ? [1800, 600] : [600, 1800];
-    hiss(0, { vol: 0.16, dur: 0.15, hp: 250, lp: 3000, from, to, q: 1.1 });
-    strike(0.13, { f: 240, to: 170, glide: 0.02, vol: 0.2, tau: 0.012, partials: [[1, 1, 1], [2.6, 0.2, 0.5]], lp: 1400 });
-  },
-  dial: (dir) => {
-    const f = dir < 0 ? 470 : 540;
-    hiss(0, { vol: 0.09, tau: 0.002, hp: 1500, lp: 5000 });
-    strike(0, { f, vol: 0.13, tau: 0.018, attack: 0.001, partials: [[1, 1, 1], [2.76, 0.35, 0.4]], lp: 3200 });
-    strike(0.004, { f: 150, to: 110, glide: 0.015, vol: 0.2, tau: 0.012, lp: 800 });
-  },
-};
 
 /** Play one recorded effect file exactly (no random pitch), through the effects level. */
 async function playSfxFile(url) {
@@ -143,6 +58,7 @@ function voiceExamples() {
 
 // ---------- View ----------
 export function soundTestView(root) {
+  if (!isOwner()) { location.hash = '#/settings'; return null; }
   injectStyles();
   const s = settings();
   const pct = (v, d) => `${Math.round((v ?? d) * 100)}%`;
@@ -179,7 +95,7 @@ export function soundTestView(root) {
         h('span.pill', icon('sound', 14), `Volume ${pct(s.volume, 1)}`),
         h('span.pill', `Effects ${pct(s.sfxVolume, 0.7)}`),
         h('a.small', { href: '#/settings' }, 'Change in Settings')),
-      s.sound ? null : h('p.small.st-warn', 'Sound effects are off in Settings, so the "App plays" buttons stay silent. The recorded files and built-in designs still play here.'),
+      s.sound ? null : h('p.small.st-warn', 'Sound effects are off in Settings, so the "App plays" buttons stay silent. The recorded files and built-in sounds still play here.'),
       h('button.btn.danger.st-stop', { type: 'button', 'data-quiet': '', onclick: () => { stopAll(); status.textContent = 'Stopped.'; } }, '■ Stop'),
       status),
 
@@ -191,29 +107,25 @@ export function soundTestView(root) {
       btn('Bonus XP', 'Surprise bonus in review', () => sfx.bonus())),
 
     group('Milestones', null,
+      has('welcome') ? btn('Entrance', 'Opening the app (only where the browser allows sound by itself)', () => playSfxFile('audio/sfx/welcome-1.mp3')) : null,
       btn('Step done', 'Finished words, a review session, a story, a drill or a role-play', () => sfx.goal()),
       btn('Streak', 'Daily streak popup', () => sfx.streak()),
       btn('Lesson done', 'Finished a whole lesson', () => sfx.lessonDone()),
       btn('Level up', 'Reached a new level', () => sfx.levelUp()),
       btn('Day done', 'Everything in today\'s plan is done', () => sfx.dayDone())),
 
-    group('Tapping things', 'Pressing any button or link. The built-in designs were the choices of the old Settings picker.',
-      btn('Tap (app plays now)', has('tap') ? 'Recorded tap-1.mp3' : 'Built-in Thock', () => sfx.press()),
+    group('Tapping things', 'Pressing any button or link.',
+      btn('Tap (app plays now)', has('tap') ? 'Recorded tap-1.mp3' : 'Built-in thock', () => sfx.press()),
       has('tap') ? btn('Recorded', 'audio/sfx/tap-1.mp3', () => playSfxFile('audio/sfx/tap-1.mp3'), 'Default') : null,
-      btn('Thock', 'Built-in: soft keyboard key', () => TAP.thock(), has('tap') ? 'Fallback' : 'Default'),
-      btn('Drop', 'Built-in: water droplet', () => TAP.drop()),
-      btn('Marimba', 'Built-in: one soft note of a scale', () => TAP.marimba()),
-      btn('Click', 'Built-in: phone keyboard click', () => TAP.click()),
+      btn('Built-in thock', 'Plays only if the recording can\'t load', () => builtIn.tap(), has('tap') ? 'Fallback' : 'Default'),
       btn('Word tile', 'Placing a word tile in an answer', () => sfx.tap())),
 
     group('Changing page', 'Turning the bottom menu. Left uses page-right too while there is no page-left file.',
       btn('Page turn right (app plays now)', 'Next page', () => sfx.spin(1)),
       btn('Page turn left (app plays now)', 'Previous page', () => sfx.spin(-1)),
       has('page-right') ? btn('Recorded', 'audio/sfx/page-right-1.mp3', () => playSfxFile('audio/sfx/page-right-1.mp3'), 'Default') : null,
-      ...[['notes', 'Two notes', 'Built-in: two marimba notes'], ['swipe', 'Swipe', 'Built-in: airy swipe'], ['dial', 'Dial', 'Built-in: dial notch']].flatMap(([id, name, when]) => [
-        btn(`${name}, right`, when, () => NAV[id](1), id === 'notes' ? (has('page-right') ? 'Fallback' : 'Default') : null),
-        btn(`${name}, left`, when, () => NAV[id](-1)),
-      ])),
+      btn('Built-in two notes, right', 'Plays only if the recording can\'t load', () => builtIn.page(1), has('page-right') ? 'Fallback' : 'Default'),
+      btn('Built-in two notes, left', 'Plays only if the recording can\'t load', () => builtIn.page(-1))),
 
     group('Recorded files', 'Each file in audio/sfx on its own (data/sfx.js).', ...files),
 

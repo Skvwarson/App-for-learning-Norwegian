@@ -114,7 +114,15 @@ function listenStep(el, unit, next) {
     playAll.classList.remove('loading');
     if (!playing) playAll.textContent = '▶ Play conversation';
   });
-  const showAll = h('button.btn.ghost', { onclick: () => el.querySelectorAll('.line-en').forEach((e) => e.classList.toggle('hidden')) }, 'Show/hide English');
+  const showAll = h('button.btn.ghost', {
+    'aria-pressed': 'false',
+    onclick: () => {
+      const on = showAll.getAttribute('aria-pressed') !== 'true';
+      el.querySelectorAll('.line-en').forEach((e) => e.classList.toggle('hidden', !on));
+      showAll.classList.toggle('on', on);
+      showAll.setAttribute('aria-pressed', String(on));
+    },
+  }, 'English');
   const dialogue = h('div.dialogue', ...lines);
   // Listening without reading trains the ear for real conversations.
   const audioOnly = h('button.btn.ghost', {
@@ -126,14 +134,14 @@ function listenStep(el, unit, next) {
       lines.forEach((r) => r.classList.remove('peek'));
       if (on) toast('Tap a line to show it.', { ms: 2500 });
     },
-  }, '🎧 Audio only');
+  }, 'Audio only');
   // Play/Stop keeps a fixed width on the left; the two toggles sit on the right, so nothing jumps.
   playAll.classList.add('play-all');
   audioOnly.classList.add('small'); showAll.classList.add('small');
   add(el, h('div.stack',
     h('div.listen-bar', playAll, h('div.listen-toggles', audioOnly, showAll)),
     dialogue,
-    h('div.row.end', h('button.btn.primary.big', { onclick: () => { addXp(10, 'listen'); next(); } }, 'I’ve listened ▸'))));
+    h('div.row.end', h('button.btn.primary.big', { onclick: () => { addXp(20, 'listen'); next(); } }, 'I’ve listened ▸'))));
   return () => { playing = false; stopSpeaking(); };
 }
 

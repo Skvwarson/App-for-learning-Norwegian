@@ -101,7 +101,7 @@ export function settingsView(root) {
         onchange: () => sfx.press(),
       }), 'Taps, page changes and answer sounds, on top of the volume above.'),
       toggle('haptics', 'Vibration'),
-      !gateEnabled() || isOwner() ? h('a.btn.ghost', { href: '#/sounds' }, 'Sound test') : null), // SOUND TEST (remove with js/views/sound-test.js)
+      isOwner() ? h('a.btn.ghost', { href: '#/sounds' }, 'Sound test') : null), // SOUND TEST (owner only, js/views/sound-test.js)
     h('details.card.advanced',
       h('summary', h('b', 'Advanced')),
       h('div.stack',

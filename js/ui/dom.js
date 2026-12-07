@@ -215,6 +215,8 @@ function notes(dir = 1) {
   const [a, b] = dir < 0 ? [783.99, 587.33] : [587.33, 783.99];
   mallet(0, a, 0.12, 0.07); mallet(0.075, b, 0.15, 0.1);
 }
+/** The built-in stand-ins, so the sound test panel (js/views/sound-test.js) can play them. */
+export const builtIn = { tap: thock, page: notes };
 
 // ---- Recorded sound effects (data/sfx.js) ----
 // Kept apart from the voice cache, so they are never pushed out by recordings.
