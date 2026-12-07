@@ -64,10 +64,10 @@ export function friendsView(root) {
       ['Units done', me.unitsDone, rival.unitsDone],
       ['Best combo', me.bestCombo, rival.bestCombo],
     ].map(([label, a, b]) => {
-      const total = Math.max(1, a + b);
+      const total = a + b;
       return h('div.duel-row',
         h('div.row.between.small', h('b', { class: a >= b ? 'lead' : '' }, String(a)), h('span.muted', label), h('b', { class: b > a ? 'lead' : '' }, String(b))),
-        h('div.duel-bar', h('div.duel-me', { style: { width: `${(a / total) * 100}%`, background: colorFor(me.name) } }), h('div.duel-them', { style: { background: colorFor(rival.name) } })));
+        h('div.duel-bar', h('div.duel-me', { style: { width: `${total ? (a / total) * 100 : 50}%`, background: colorFor(me.name) } }), h('div.duel-them', { style: { background: colorFor(rival.name) } })));
     }),
     h('p.duel-msg', me.xpWeek >= rival.xpWeek
       ? `🏆 You're ahead by ${me.xpWeek - rival.xpWeek} XP this week.`

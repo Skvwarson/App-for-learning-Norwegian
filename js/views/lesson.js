@@ -6,7 +6,7 @@ import { tappable, speakBtn, answerInput, tilesWidget, choicesWidget, diffView, 
 import { unitById, UNITS, STEPS, STEP_LABELS, lesson, setLesson, completeLesson, cardForWord, exampleFor } from '../core/course.js';
 import { rateCard, allCards } from '../core/deck.js';
 import { checkAnswer, makeCloze, shuffle, words as wordsOf } from '../core/text.js';
-import { speak, stopSpeaking, canSpeakNorwegian, playFile, preload, preloadAll } from '../core/speech.js';
+import { speak, stopSpeaking, canSpeakNorwegian, playFile, preload, preloadAll, hasTeacher } from '../core/speech.js';
 import { addXp, createCombo } from '../core/gamify.js';
 import { Rating, State } from '../core/fsrs.js';
 import { settings } from '../core/store.js';
@@ -257,8 +257,11 @@ function grammarStep(el, unit, next) {
       add(fb, ok ? h('div.good', '✓ ', h('span.no', d.a)) : h('div.bad', 'Answer: ', h('b.no', d.a)), h('div.small.muted', d.en));
       if (ok) { correct += d.firstTry === false ? 0 : 1; sfx.correct(); haptic(10); } else { sfx.wrong(); d.firstTry = false; drills.push({ ...d, firstTry: false }); }
       speak(d.a);
-      add(area, h('div.row.end', h('button.btn.primary', { onclick: () => { i++; runDrill(); }, autofocus: true }, 'Continue ▸')));
-      setTimeout(() => area.querySelector('.row.end .btn')?.focus(), 30);
+      const cont = h('button.btn.primary', { onclick: () => { i++; runDrill(); } }, 'Continue ▸');
+      add(area, h('div.row.end', cont));
+      // The keyboard closes first, then the page scrolls down so Continue is in view.
+      document.activeElement?.blur?.();
+      setTimeout(() => { cont.focus({ preventScroll: true }); cont.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 250);
     };
     const count = h('div.small.muted', `Exercise ${Math.min(i + 1, g.drills.length)} of ${g.drills.length}`);
     if (d.type === 'order') {
@@ -276,7 +279,9 @@ function grammarStep(el, unit, next) {
       const [before, after = ''] = sentence.split('___');
       const gap = h('span.gap.drill-gap', '?');
       const many = /\s/.test(d.a.trim());
+      // No autofocus: the keyboard would cover the task before you've read it.
       const inp = answerInput({
+        autofocus: false,
         placeholder: many ? 'Type the missing words…' : 'Type the missing word…',
         onSubmit: (v) => { inp.setDisabled(true); done(checkAnswer(v, d.a).verdict !== 'wrong'); },
       });
@@ -314,11 +319,14 @@ function practiceStep(el, unit, next) {
   }
   // Translate a key phrase
   for (const w of unitWords.filter((x) => wordsOf(x.no).length >= 2).slice(0, 3)) tasks.push({ type: 'produce', w });
-  // Order a dialogue line
-  const lines = shuffle(unit.dialogue.filter(([, no]) => wordsOf(no).length >= 3 && wordsOf(no).length <= 8)).slice(0, 2);
-  for (const [, no, en] of lines) tasks.push({ type: 'tiles', no, en });
-  // Listening
-  if (canSpeakNorwegian()) for (const w of unitWords.slice(4, 6)) tasks.push({ type: 'listen', w });
+  // Order a sentence. Grammar examples are read by the Teacher, so practice keeps one voice;
+  // dialogue lines (other voices) only fill in when there are too few.
+  const okLen = (no) => wordsOf(no).length >= 3 && wordsOf(no).length <= 8;
+  const teacherLines = shuffle(unit.grammar.examples.filter(([no]) => okLen(no) && hasTeacher(no)));
+  const lines = [...teacherLines, ...shuffle(unit.dialogue.filter(([, no]) => okLen(no)).map(([, no, en]) => [no, en]))].slice(0, 2);
+  for (const [no, en] of lines) tasks.push({ type: 'tiles', no, en });
+  // Listening (only words the Teacher has recorded)
+  for (const w of unitWords.filter((x) => hasTeacher(x.no)).slice(4, 6)) tasks.push({ type: 'listen', w });
   // Interleaving: older cards from earlier units
   const older = shuffle(allCards().filter((c) => c.unit && c.unit < unit.id && c.srs.state === State.Review)).slice(0, 3);
   for (const c of older) tasks.push({ type: 'produce', w: { no: c.no, en: c.en, alt: c.alt }, old: true });
@@ -340,7 +348,8 @@ function practiceStep(el, unit, next) {
     const after = (ok, expected, given) => {
       if (ok) { right++; combo.hit(); sfx.correct(combo.value); haptic(10); addXp(5 * combo.multiplier(), 'practice'); add(fb, h('div.good', '✓ ', h('span.no', expected))); }
       else { combo.miss(); sfx.wrong(); haptic([30, 30, 30]); add(fb, h('div.bad', 'Answer: ', diffView(given ?? '', expected))); }
-      speak(expected);
+      // One voice: the Teacher. Inflected forms without a recording fall back to the word itself.
+      if (hasTeacher(expected)) speak(expected, { teacher: true }); else if (t.w) speak(t.w.no, { teacher: true });
       const cont = h('button.btn.primary', { onclick: () => { i++; run(); } }, 'Continue ▸');
       add(el, h('div.row.end', cont));
       setTimeout(() => cont.focus(), 30);
@@ -360,8 +369,8 @@ function practiceStep(el, unit, next) {
       add(el, h('div.prompt', h('div.small.muted', 'Build the sentence'), h('div.prompt-big', t.en)), tw.el, fb);
     } else if (t.type === 'listen') {
       const inp = answerInput({ placeholder: 'Type what you hear…', expected: t.w.no, onSubmit: (v) => { inp.setDisabled(true); after(checkAnswer(v, t.w.no, t.w.alt).verdict !== 'wrong', t.w.no, v); } });
-      add(el, h('div.prompt', h('div.small.muted', 'Listen and type'), h('button.btn.big.listen-btn', { onclick: () => speak(t.w.no) }, icon('wave', 20), ' Play again')), inp.el, fb);
-      setTimeout(() => speak(t.w.no, { wait: true }), 200);
+      add(el, h('div.prompt', h('div.small.muted', 'Listen and type'), h('button.btn.big.listen-btn', { onclick: () => speak(t.w.no, { teacher: true }) }, icon('wave', 20), ' Play again')), inp.el, fb);
+      setTimeout(() => speak(t.w.no, { wait: true, teacher: true }), 200);
     }
   };
   run();
