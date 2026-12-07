@@ -251,6 +251,12 @@ export function coverage(text, map = knowledgeMap()) {
   };
 }
 
+/** True when you tapped "I already know this" for this word. */
+export function markedKnown(word) {
+  const k = getState().known;
+  return lemmaCandidates(word).some((c) => k[c]);
+}
+
 export function markKnown(word, known = true) {
   const k = lemmaKey(word);
   update((s) => { if (known) s.known[k] = true; else delete s.known[k]; });

@@ -258,8 +258,10 @@ export function reviewView(root, params = {}) {
       show();
     };
     const bar = ratingBar(card, { suggested, onRate: rate });
+    const onlyAgain = res.verdict === 'wrong';
+    if (onlyAgain) { bar.classList.add('only-again'); bar.querySelectorAll('.rate:not(.r1)').forEach((b) => (b.disabled = true)); }
     add(stage, fb, h('div.rate-help.small.muted', res.verdict === 'self' ? 'How well did you remember?' : 'Enter = accept the highlighted choice'), bar);
-    const map = { 1: () => rate(1), 2: () => rate(2), 3: () => rate(3), 4: () => rate(4) };
+    const map = onlyAgain ? { 1: () => rate(1) } : { 1: () => rate(1), 2: () => rate(2), 3: () => rate(3), 4: () => rate(4) };
     if (suggested) map.Enter = () => rate(suggested);
     // Flow: correct typed answers move on by themselves.
     if (settings().autoAdvance && res.verdict === 'correct' && suggested === Rating.Good) {

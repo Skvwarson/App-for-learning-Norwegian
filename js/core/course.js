@@ -50,7 +50,7 @@ export function completeLesson(unitId) {
   const done = UNITS.filter((u) => lesson(u.id).done).length;
   if (done >= Math.ceil(UNITS.length / 2)) unlock('half');
   if (done >= UNITS.length) unlock('all-units');
-  return addXp(50, 'lesson');
+  return addXp(150, 'lesson');
 }
 
 /** A unit opens when the previous one is done (or far enough along), or once you've started it. */

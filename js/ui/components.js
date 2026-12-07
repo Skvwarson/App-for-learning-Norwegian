@@ -5,10 +5,10 @@ import { h, clear, modal, toast, sfx, haptic, add } from './dom.js';
 import { tokenize, normalize, words, escapeHtml } from '../core/text.js';
 import { speak } from '../core/speech.js';
 import { lookup, externalLinks } from '../core/lexicon.js';
-import { addCard, wordStatus, knowledgeMap, markKnown, previewRatings, lemmaKey } from '../core/deck.js';
+import { addCard, wordStatus, knowledgeMap, markKnown, markedKnown, previewRatings, lemmaKey } from '../core/deck.js';
 import { formatDelay } from '../core/fsrs.js';
 import { getGame, unlock } from '../core/gamify.js';
-import { update } from '../core/store.js';
+import { update, settings } from '../core/store.js';
 import { icon } from './icons.js';
 
 export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
@@ -20,16 +20,29 @@ export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
  * Norwegian text where every word can be tapped for a gloss.
  * Words are coloured by what you know (comprehensible input made visible).
  */
+// Characters in the course. Names aren't words to learn, so they can't be tapped.
+const NAMES = new Set(['lars', 'emma', 'ingrid', 'sofie', 'jonas', 'ahmed', 'alex']);
+/** A person's name: a known character, your own name, or a capitalised word mid-sentence that isn't in the glossary. */
+function isName(word, sentenceStart) {
+  const w = word.toLowerCase();
+  if (NAMES.has(w) || w === String(settings().name || '').trim().toLowerCase()) return true;
+  return !sentenceStart && /^\p{Lu}/u.test(word) && lookup(w).source === 'none';
+}
+
 export function tappable(text, { sentence = text, translation = '', src = 'reader', mark = true, onChange } = {}) {
   const map = knowledgeMap();
   const wrap = h('span.tap-text');
+  let start = true;
   for (const tok of tokenize(text)) {
-    if (!tok.word) { add(wrap, tok.t); continue; }
+    if (!tok.word) { add(wrap, tok.t); if (/[.!?:«"]/.test(tok.t)) start = true; continue; }
+    const atStart = start;
+    start = false;
+    if (isName(tok.t, atStart)) { add(wrap, h('span.w-name', tok.t)); continue; }
     const st = mark ? wordStatus(tok.t, map) : null;
     const el = h('span.w', {
-      class: st ? `w-${st}` : (mark ? 'w-new' : ''), tabindex: '0', role: 'button',
-      onclick: (e) => { e.stopPropagation(); wordSheet(tok.t, { sentence, translation, src, onChange }); },
-      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); wordSheet(tok.t, { sentence, translation, src, onChange }); } },
+      class: `${st ? `w-${st}` : (mark ? 'w-new' : '')}${markedKnown(tok.t) ? ' w-mine' : ''}`, tabindex: '0', role: 'button',
+      onclick: (e) => { e.stopPropagation(); wordSheet(tok.t, { sentence, translation, src, onChange: () => { el.classList.toggle('w-mine', markedKnown(tok.t)); onChange?.(); } }); },
+      onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); el.click(); } },
     }, tok.t);
     add(wrap, el);
   }
@@ -43,7 +56,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
   const lemmaDisplay = info.no || info.lemma;
   const meaning = h('input.input', { value: info.en, placeholder: 'Write the meaning in your own words', 'aria-label': 'Meaning' });
   const formNo = h('input.input', { value: info.source === 'none' ? word.toLowerCase() : lemmaDisplay, 'aria-label': 'Norwegian form to learn' });
-  const st = wordStatus(word);
+  const mine = markedKnown(word);
   let m;
   const body = h('div.sheet.stack',
     h('div.row.between',
@@ -51,14 +64,16 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
       speakBtn(word)),
     info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
     sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null,
+    mine ? h('div.pill.known-mine', '✓ You know this') : null,
     info.card
       ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`)
       : h('div.stack.tight',
         h('label.small.muted', 'Learn as'), formNo,
         h('label.small.muted', 'Meaning'), meaning,
-        h('button.btn.primary', {
+        h('button.btn.primary.big', {
           onclick: () => {
             if (!formNo.value.trim()) return;
+            if (mine) markKnown(info.lemma, false);
             const { created } = addCard({
               no: formNo.value.trim(), en: meaning.value.trim(), g: info.g,
               ex: sentence && sentence !== word ? { no: sentence, en: translation } : null, src,
@@ -73,10 +88,9 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
           },
         }, '＋ Add to my deck')),
     h('div.row.wrap',
-      h('button.btn.ghost.small', {
-        onclick: () => { markKnown(info.lemma, st !== 'known'); m.close(); onChange?.(); },
-      }, st === 'known' ? 'Mark as not known' : '✓ I already know this'),
-      h('a.btn.ghost.small', { href: externalLinks(info.lemma).ordbokene, target: '_blank', rel: 'noopener' }, 'Ordbøkene ↗'),
+      mine ? null : h('button.btn.small.know-btn', {
+        onclick: () => { markKnown(info.lemma, true); m.close(); onChange?.(); },
+      }, '✓ I already know this'),
       h('a.btn.ghost.small', { href: externalLinks(sentence || word).translate, target: '_blank', rel: 'noopener' }, 'Translate ↗')),
   );
   m = modal(body, { cls: 'bottom' });

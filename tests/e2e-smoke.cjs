@@ -9,6 +9,10 @@ const errors = [];
 let lastPage = null;
 const log = (...a) => console.log('•', ...a);
 // Tiles re-render on every tap, so always click the current first one.
+// After a wrong answer only "Again" can be tapped.
+async function rateGood(page) {
+  await page.click((await page.$('.rate.r3:not([disabled])')) ? '.rate.r3' : '.rate.r1');
+}
 async function tapAllTiles(page) {
   for (let k = 0; k < 20 && (await page.$('.tile-pool .tile')); k++) await page.locator('.tile-pool .tile').first().click();
 }
@@ -156,10 +160,10 @@ async function tapAllTiles(page) {
       await page.click('.answer-row .btn.primary');
       await page.waitForSelector('.rate-bar');
       if (i < 6) await shot(`15-review-answer-${i}`);
-      await page.click(wrong ? '.rate.r1' : '.rate.r3');
+      if (wrong) await page.click('.rate.r1'); else await rateGood(page);
     } else if (await page.$('.tile-pool .tile')) {
       await tapAllTiles(page);
-      await page.click('text=Check'); await page.waitForSelector('.rate-bar'); await page.click('.rate.r3');
+      await page.click('text=Check'); await page.waitForSelector('.rate-bar'); await rateGood(page);
     } else if (await page.$('text=Got it ▸')) { await page.click('text=Got it ▸'); }
     else { await page.waitForTimeout(300); }
     await page.waitForTimeout(200);
