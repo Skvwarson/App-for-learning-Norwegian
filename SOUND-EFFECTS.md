@@ -40,7 +40,7 @@ Rules that keep it satisfying instead of annoying:
 - A recording replaces the built-in sound automatically (there is no sound
   picker in Settings any more).
 
-Done so far: `welcome` (entrance sound when the app opens; only where the browser allows sound before a touch, so not on iPhone), `tap` (mechanical-keyboard "thock", only the main hit kept) and
+Done so far: `tap` (mechanical-keyboard "thock", only the main hit kept) and
 `page-right` (rotary dial notch, also used for turning left).
 
 ## The list

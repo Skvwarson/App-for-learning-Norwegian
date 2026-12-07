@@ -234,7 +234,7 @@ export function preloadSfx() {
         .then((d) => (d ? new Promise((res, rej) => a.decodeAudioData(d, res, rej)) : null)).catch(() => null)));
     const ok = bufs.filter(Boolean);
     if (ok.length) recorded.set(name, ok);
-  })).then(() => { sfxLoaded = true; tryWelcome(); });
+  })).then(() => { sfxLoaded = true; });
   return sfxLoading;
 }
 const hasFile = (name) => !!SFX_FILES[name];
@@ -261,27 +261,6 @@ const fx = (name, synth, opts) => { if (!settings().sound) return; if (!playReco
 const arp = (notes, step, dur, opts) => () => notes.forEach((f, i) => tone(f, i * step, dur, opts));
 const GOAL = arp([784, 988, 1175, 1568], 0.11, 0.4, { vol: 0.11 });
 const LEVEL = arp([523, 659, 784, 1047, 1319], 0.09, 0.35, { type: 'triangle', vol: 0.12 });
-
-// ---- The entrance sound (audio/sfx/welcome-*.mp3) ----
-// Plays by itself when the app opens, and only then: if the browser doesn't allow
-// sound before a touch (iPhone never does), it is skipped, never played late.
-const WELCOME_WAIT_MS = 2500; // how long after opening it may still start (loading the file)
-let welcomeAt = typeof performance !== 'undefined' ? performance.now() : 0; // when the app was (re)opened
-/** Treat the app as just opened again (e.g. back after a while away). */
-export function armWelcome() { welcomeAt = performance.now(); tryWelcome(); }
-/** Play the entrance sound if the app has just opened and the browser allows sound. */
-export function tryWelcome() {
-  if (welcomeAt == null || !settings().sound || !recorded.has('welcome')) return false;
-  if (performance.now() - welcomeAt > WELCOME_WAIT_MS) { welcomeAt = null; return false; }
-  const a = audio();
-  if (!a) return false;
-  if (a.state !== 'running') { // allowed browsers start the audio a moment after asking
-    a.resume().then(() => { if (a.state === 'running') tryWelcome(); }).catch(() => {});
-    return false;
-  }
-  welcomeAt = null;
-  return playRecorded('welcome');
-}
 
 let lastPress = 0;
 export const sfx = {

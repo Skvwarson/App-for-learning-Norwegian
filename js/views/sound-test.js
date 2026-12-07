@@ -107,7 +107,6 @@ export function soundTestView(root) {
       btn('Bonus XP', 'Surprise bonus in review', () => sfx.bonus())),
 
     group('Milestones', null,
-      has('welcome') ? btn('Entrance', 'Opening the app (only where the browser allows sound by itself)', () => playSfxFile('audio/sfx/welcome-1.mp3')) : null,
       btn('Step done', 'Finished words, a review session, a story, a drill or a role-play', () => sfx.goal()),
       btn('Streak', 'Daily streak popup', () => sfx.streak()),
       btn('Lesson done', 'Finished a whole lesson', () => sfx.lessonDone()),
