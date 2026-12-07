@@ -67,7 +67,7 @@ export function friendsView(root) {
       const total = a + b;
       return h('div.duel-row',
         h('div.row.between.small', h('b', { class: a >= b ? 'lead' : '' }, String(a)), h('span.muted', label), h('b', { class: b > a ? 'lead' : '' }, String(b))),
-        h('div.duel-bar', h('div.duel-me', { style: { width: `${total ? (a / total) * 100 : 50}%`, background: colorFor(me.name) } }), h('div.duel-them', { style: { background: colorFor(rival.name) } })));
+        h('div.duel-bar', h('div.duel-me', { style: { width: `${total ? (a / total) * 100 : 50}%` } }), h('div.duel-them')));
     }),
     h('p.duel-msg', me.xpWeek >= rival.xpWeek
       ? `🏆 You're ahead by ${me.xpWeek - rival.xpWeek} XP this week.`

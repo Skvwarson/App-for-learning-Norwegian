@@ -67,11 +67,13 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
 
 /** Bottom sheet with the meaning of a word + "add to deck" (sentence mining). */
 export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false } = {}) {
-  speak(word);
+  // Only the Teacher's real recording of a word plays, never the device's synthetic voice.
+  const sayWord = () => speak(word, { teacher: true }).then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })));
+  sayWord();
   if (name) {
     // A person's name: nothing to learn, so no meaning and no "add to deck".
     modal(h('div.sheet.stack',
-      h('div.row.between', h('div.sheet-word', word), speakBtn(word)),
+      h('div.row.between', h('div.sheet-word', word), speakBtn(word, { teacher: true })),
       h('div.sheet-gloss', 'A name')), { cls: 'bottom' });
     return;
   }
@@ -84,7 +86,7 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
   const body = h('div.sheet.stack',
     h('div.row.between',
       h('div', h('div.sheet-word', word), info.lemma !== word.toLowerCase() && info.source !== 'none' ? h('div.muted.small', `→ ${lemmaDisplay}`) : null),
-      speakBtn(word)),
+      h('button.icon-btn.speak', { type: 'button', 'aria-label': 'Listen', onclick: sayWord }, icon('wave', 18))),
     info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
     sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null,
     mine ? h('div.pill.known-mine', '✓ You know this') : null,
@@ -112,9 +114,9 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
         }, '＋ Add to my deck')),
     h('div.row.wrap',
       h('button.btn.small', {
-        class: mine ? 'ghost' : 'know-btn',
+        class: mine ? 'unknow-btn' : 'know-btn',
         onclick: () => { markKnown(info.lemma, !mine); m.close(); onChange?.(); },
-      }, mine ? 'Undo “I know this”' : '✓ I already know this'),
+      }, mine ? 'Mark as not known' : '✓ I already know this'),
       h('a.btn.ghost.small', { href: externalLinks(sentence || word).translate, target: '_blank', rel: 'noopener' }, 'Translate ↗')),
   );
   m = modal(body, { cls: 'bottom' });
