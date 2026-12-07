@@ -89,7 +89,7 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
     // Replay and EN sit outside the bubble, so they don't make it taller.
     const b = h('div.bubble.them', h('div.bubble-name', rp.partner), h('div.no', tappable(line.no, { sentence: line.no, translation: line.en, mark: false })), en);
     const row = h('div.bubble-row', b,
-      h('div.bubble-side', speakBtn(line.no), h('button.link', { onclick: () => en.classList.toggle('hidden') }, 'EN')));
+      h('div.bubble-side', speakBtn(line.no, { recorded: true }), h('button.link', { onclick: () => en.classList.toggle('hidden') }, 'EN')));
     add(chat, row);
     row.scrollIntoView({ block: 'end', behavior: 'smooth' });
   };
@@ -109,6 +109,17 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
   const youCount = plan.filter((k) => rp.lines[k].who === 'you').length;
   let p = 0, firstTry = 0;
   const missed = [];
+
+  // Progress is saved after every line, so leaving the step (or closing the app) and coming
+  // back continues where you were. log = the bubbles shown so far, as data.
+  const planKey = plan.join(',');
+  let log = [];
+  const save = () => update((s) => { s.roleplays[unit.id] = { ...(s.roleplays[unit.id] ?? {}), prog: { plan: planKey, p, firstTry, missed: [...missed], log } }; });
+  const clearProgress = () => update((s) => { if (s.roleplays[unit.id]) delete s.roleplays[unit.id].prog; });
+  const youBubble = (e) => (e.miss
+    ? bubble('you', [h('div.small.bubble-miss', 'The answer was:'), h('div.no', e.model)], 'missed')
+    : bubble('you', [h('div.no', e.v), e.almost ? h('div.small.bubble-fix', 'Natural: ', e.model) : null,
+      e.helped ? h('div.small.bubble-miss', 'With a hint: comes back in 15 minutes') : null], e.helped ? 'hinted' : ''));
 
   // Your turn on line k: up to three tries, then the answer is shown and we move on.
   const yourTurn = (k) => {
@@ -131,10 +142,11 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
           sfx.correct(combo.value); haptic(10);
           // A line answered with a hint isn't recalled yet: it comes back in the 15-minute retry.
           if (helped) missed.push(k);
-          bubble('you', [h('div.no', v), verdict === 'almost' ? h('div.small.bubble-fix', 'Natural: ', model) : null,
-            helped ? h('div.small.bubble-miss', 'With a hint: comes back in 15 minutes') : null], helped ? 'hinted' : '');
+          const e = { v, almost: verdict === 'almost', model, helped };
+          youBubble(e);
           addXp((helped ? 2 : verdict === 'correct' ? 8 : 5) * combo.multiplier(), 'roleplay');
           p++;
+          log.push(e); save();
           setTimeout(step, 500);
           return;
         }
@@ -147,10 +159,12 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
         // Third miss: show the answer, say it, remember the line for later.
         inp.setDisabled(true);
         missed.push(k);
-        bubble('you', [h('div.small.bubble-miss', 'The answer was:'), h('div.no', model)], 'missed');
+        const e = { miss: true, model };
+        youBubble(e);
+        log.push(e); p++; save(); p--;
         clear(controls);
         add(controls, h('div.small.muted.center', 'This line comes back in 15 minutes.'));
-        speak(model).then(() => { if (alive) setTimeout(() => { p++; step(); }, 700); });
+        speak(model, { recorded: true }).then(() => { if (alive) setTimeout(() => { p++; step(); }, 700); });
       },
     });
     const maxHint = maxHintLevel(model);
@@ -183,9 +197,10 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
     if (line.who === 'them') {
       themBubble(line);
       p++;
+      log.push({ them: k }); save();
       const after = plan.slice(p).map((x) => rp.lines[x]).find((l) => l.who === 'them');
       if (after) preload(after.no);
-      await speak(line.no);
+      await speak(line.no, { recorded: true });
       if (alive) setTimeout(step, 250);
       return;
     }
@@ -193,6 +208,7 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
   };
 
   const finish = () => {
+    clearProgress();
     const pct = youCount ? firstTry / youCount : 1;
     const xp = addXp(missed.length ? 15 : 40 + firstTry * 5, 'roleplay done');
     sfx.goal();
@@ -246,6 +262,14 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
   }
 
   if (retry) add(chat, h('div.small.muted.center.rp-note', 'Only the lines you missed earlier, each with the line before it.'));
+  // Continue a role-play you left halfway.
+  const saved = getState().roleplays[unit.id]?.prog;
+  if (saved && saved.plan === planKey && saved.p < plan.length) {
+    ({ p, firstTry } = saved);
+    missed.push(...saved.missed);
+    log = saved.log;
+    for (const e of log) if (e.them != null) themBubble(rp.lines[e.them]); else youBubble(e);
+  }
   step();
   return () => { alive = false; clearTimeout(waitTimer); stopSpeaking(); };
 }

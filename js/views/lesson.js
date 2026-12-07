@@ -50,11 +50,17 @@ export function lessonView(root, { unitId, step }) {
   return views[cur](body, unit, next, go);
 }
 
+// The unit's spoken title plays once per visit: not again when you come back to the start page
+// from another step, only after you've left the unit and opened it again.
+let announced = null;
+globalThis.addEventListener?.('hashchange', () => { if (announced && !location.hash.startsWith(`#/lesson/${announced}/`)) announced = null; });
+
 function introStep(el, unit, next) {
   // Emma announces the unit ("Unit 3"), the same voice as the dialogues.
   const no = String(UNITS.indexOf(unit) + 1).padStart(2, '0');
   const announce = () => playFile(`audio/units/u${no}.mp3`);
-  if (settings().autoplay) setTimeout(announce, 250);
+  if (settings().autoplay && announced !== unit.id) setTimeout(announce, 250);
+  announced = unit.id;
   add(el, h('div.stack.center-col',
     h('button.unit-announce', { type: 'button', onclick: announce, 'aria-label': 'Play the unit title' },
       h('span.small.muted', `Unit ${UNITS.indexOf(unit) + 1}`), ' ', icon('wave', 16)),

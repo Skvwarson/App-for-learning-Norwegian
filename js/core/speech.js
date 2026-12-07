@@ -96,11 +96,13 @@ export function stopSpeaking() {
 const clean = (text) => String(text ?? '').replace(/[«»“”]/g, '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim();
 
 /** Speak Norwegian text. Resolves true when finished, false if nothing could be played. */
-export async function speak(text, { rate, pitch = 1, wait = false, teacher = false } = {}) {
+export async function speak(text, { rate, pitch = 1, wait = false, teacher = false, recorded: onlyRecorded = false } = {}) {
   const t = clean(text);
   if (!t) return false;
   // teacher: only the Teacher's voice. Nothing plays if there's no recording, so voices never mix.
   if (teacher && !teacherFor(t)) return false;
+  // recorded: real recordings only, never the device's synthetic voice.
+  if (onlyRecorded && !recordingFor(t)) return false;
   if (wait) {
     // Automatic sounds (a new card, the next exercise) never cut off a voice that's
     // still speaking: they wait for it (at most a few seconds). Taps still interrupt.

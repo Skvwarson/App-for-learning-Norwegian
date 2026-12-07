@@ -26,32 +26,32 @@ const ORIGIN = `http://app.localhost:${PORT}`;
 
   await page.goto(`${ORIGIN}/`);
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 });
-  assert.equal(await version(), '74');
-  console.log('✓ v74 installed and controlled by the service worker');
+  assert.equal(await version(), '75');
+  console.log('✓ v75 installed and controlled by the service worker');
 
-  // Publish "version 75": change the app and the service worker, as a real update does.
+  // Publish "version 76": change the app and the service worker, as a real update does.
   const vFile = path.join(DIR, 'js/core/version.js');
-  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '74'", "APP_VERSION = '75'"));
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '75'", "APP_VERSION = '76'"));
   const swFile = path.join(DIR, 'sw.js');
-  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v74", "norsk-na-v75"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v75", "norsk-na-v76"));
 
   // Next visit (online): the new version must show without clearing anything.
   await page.goto(`${ORIGIN}/`);
   await page.waitForTimeout(2500); // let the new worker install, activate and trigger the one-time reload
-  assert.equal(await version(), '75');
+  assert.equal(await version(), '76');
   console.log('✓ update picked up on the next visit');
 
   // An app kept open (on iPhone a Home Screen app is resumed, not restarted) picks up
   // a new version when it comes back to the front.
   await page.goto(`${ORIGIN}/#/settings`);
-  await page.waitForSelector('text=/version 75/');
-  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '75'", "APP_VERSION = '75'"));
-  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v75", "norsk-na-v75"));
+  await page.waitForSelector('text=/version 76/');
+  fs.writeFileSync(vFile, fs.readFileSync(vFile, 'utf8').replace("APP_VERSION = '76'", "APP_VERSION = '76'"));
+  fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace("norsk-na-v76", "norsk-na-v76"));
   await page.evaluate(() => {
     const now = Date.now; Date.now = () => now() + 5 * 60_000; // a few minutes later
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForSelector('text=/version 75/', { timeout: 10000 });
+  await page.waitForSelector('text=/version 76/', { timeout: 10000 });
   console.log('✓ an app left open updates when it comes back to the front');
 
   // Offline: the cached copy still works.
