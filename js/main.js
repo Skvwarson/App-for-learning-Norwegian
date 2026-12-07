@@ -25,7 +25,6 @@ import { initGate, gateOpen, onGate } from './core/gate.js';
 import { lockView } from './views/lock.js';
 import { APP_VERSION } from './core/version.js';
 import { maybeOnboard } from './views/onboarding.js';
-import { onVoiceProblem, deviceTip } from './core/speech.js';
 import { queueCelebration, flushCelebrations } from './ui/celebrate.js';
 
 let booted = false; // the app itself has started (the owner lock let this device in)
@@ -212,13 +211,6 @@ G.on('comeback', ({ days }) => {
   }, 600);
 });
 
-// ---------- Voice problems ----------
-let voiceWarned = false;
-onVoiceProblem(() => {
-  if (voiceWarned) return;
-  voiceWarned = true;
-  toast(h('span', h('b', 'No Norwegian voice on this device.'), h('br'), deviceTip()), { icon: '🔇', kind: 'warn', ms: 8000 });
-});
 
 // ---------- Start ----------
 // The owner lock (js/core/gate.js): until the app is open for this device, the lock screen

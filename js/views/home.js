@@ -9,7 +9,6 @@ import { account, cloudConfigured } from '../core/cloud.js';
 import { currentUnit, lesson, unitMastery, UNITS } from '../core/course.js';
 import { streak, todayXp } from '../core/gamify.js';
 import { settings } from '../core/store.js';
-import { voicesReady, canSpeakNorwegian, deviceTip } from '../core/speech.js';
 
 const STEP_ICONS = { reviews: 'review', lesson: 'learn', story: 'read', speak: 'speak' };
 
@@ -44,12 +43,6 @@ export function homeView(root) {
   const ul = lesson(unit.id);
   const m = unitMastery(unit);
 
-  // Without a Norwegian voice, say so here, once, plainly.
-  const voiceSlot = h('div');
-  voicesReady().then(() => {
-    if (canSpeakNorwegian()) return;
-    add(voiceSlot, h('div.card.voice-card', h('div.strong', '🔇 No Norwegian voice on this device'), h('p.small.muted', deviceTip())));
-  });
 
   add(root, h('div.home.stack',
     h('div.page-head',
@@ -59,7 +52,6 @@ export function homeView(root) {
       h('div.row.between', h('div.kicker', 'Today'), h('span.small.muted', `${doneCount}/${plan.length} done`)),
       steps,
       action),
-    voiceSlot,
     raceCard(),
     h('a.card.list-row.unit-now', { href: `#/lesson/${unit.id}/${ul.step || 'intro'}` },
       ring(m, { size: 48, stroke: 5, label: `${Math.round(m * 100)}%`, animate: true }),
