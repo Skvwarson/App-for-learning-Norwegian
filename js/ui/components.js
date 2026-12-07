@@ -3,7 +3,7 @@
 
 import { h, clear, modal, toast, sfx, haptic, add } from './dom.js';
 import { tokenize, normalize, words, escapeHtml } from '../core/text.js';
-import { speak, wordClip, speakClip } from '../core/speech.js';
+import { speak } from '../core/speech.js';
 import { lookup, externalLinks } from '../core/lexicon.js';
 import { addCard, wordStatus, knowledgeMap, markKnown, markedKnown, previewRatings, lemmaKey } from '../core/deck.js';
 import { formatDelay } from '../core/fsrs.js';
@@ -34,7 +34,6 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
   const wrap = h('span.tap-text');
   let start = true;
   let prev = null; // the last word, so punctuation right after a known word turns green with it
-  let wi = 0;      // word number in the sentence, to cut that word from its recording
   for (const tok of tokenize(text)) {
     if (!tok.word) {
       const [, punct, rest] = tok.t.match(/^([^\s]*)([\s\S]*)$/);
@@ -49,12 +48,10 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
     }
     const atStart = start;
     start = false;
-    const clip = text === sentence ? wordClip(sentence, wi) : null;
-    wi++;
     const name = isName(tok.t, atStart);
     const st = mark && !name ? wordStatus(tok.t, map) : null;
     const open = () => wordSheet(tok.t, {
-      sentence, translation, src, name, clip,
+      sentence, translation, src, name,
       onChange: () => { const on = markedKnown(tok.t); el.classList.toggle('w-mine', on); el.punct?.classList.toggle('w-mine-p', on); onChange?.(); },
     });
     const el = h('span.w', {
@@ -69,12 +66,13 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
 }
 
 /** Bottom sheet with the meaning of a word + "add to deck" (sentence mining). */
-export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false, clip = null } = {}) {
-  // The word in the voice of the person who said the sentence (cut from their recording);
-  // otherwise the Teacher's recording. Never the device's synthetic voice.
-  const sayWord = () => speakClip(clip).then((ok) => ok || speak(word, { teacher: true }))
+export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false } = {}) {
+  // Opens silently. The play button reads the whole sentence in the voice of the person who
+  // said it (its recording); without a sentence, the Teacher's recording of the word.
+  const hasContext = sentence && sentence !== word;
+  const sayWord = () => (hasContext ? speak(sentence, { recorded: true }) : Promise.resolve(false))
+    .then((ok) => ok || speak(word, { teacher: true }))
     .then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })));
-  sayWord();
   const sayBtn = h('button.icon-btn.speak', { type: 'button', title: 'Listen', 'aria-label': 'Listen', onclick: sayWord }, icon('wave', 18));
   const context = sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null;
   if (name) {
