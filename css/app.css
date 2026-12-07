@@ -1003,14 +1003,23 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 .know-btn { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .pill.known-mine { background: var(--ok-soft); color: var(--ok); align-self: flex-start; }
 
-/* Lesson header: the step bar keeps one width, whatever the step's name. */
+/* Phones: the step bar gets its own full-width row with big, easy-to-tap segments. */
 @media (max-width: 640px) {
+  .lesson-head:has(> .steps) { flex-wrap: wrap; row-gap: 2px; padding-bottom: 4px; }
   .lesson-head:has(> .steps) .lesson-title { flex: 1 1 auto; max-width: none; }
-  .lesson-head > .steps { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  .lesson-head > .steps { flex: 0 0 100%; width: 100%; gap: 6px; }
+  .lesson-head > .steps .step-dot { height: 36px; padding: 0; background: none !important; display: flex; align-items: center; }
+  .lesson-head > .steps .step-dot::before { content: ''; display: block; width: 100%; height: 10px; border-radius: 5px; background: var(--ring-bg); }
+  .lesson-head > .steps .step-dot.done::before { background: var(--ok); }
+  .lesson-head > .steps .step-dot.active::before { background: var(--accent); }
 }
 
-/* Role-play: replay and EN sit on the right of the bubble. */
-.bubble-tools { justify-content: flex-end; }
+/* Role-play: replay and EN sit next to the bubble, outside it. */
+.bubble-row { display: flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; }
+.bubble-row .bubble { max-width: calc(100% - 42px); }
+.bubble-side { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.bubble-side .icon-btn { width: 32px; height: 32px; }
+.bubble-side .link { font-size: .85rem; font-weight: 750; padding: 2px 4px; }
 
 /* Review: after a wrong answer only "Again" can be tapped. */
 .rate-bar.only-again .rate:not(.r1) { opacity: .35; pointer-events: none; }

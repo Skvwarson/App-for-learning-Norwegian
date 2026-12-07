@@ -96,9 +96,11 @@ export function stopSpeaking() {
 const clean = (text) => String(text ?? '').replace(/[«»“”]/g, '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim();
 
 /** Speak Norwegian text. Resolves true when finished, false if nothing could be played. */
-export async function speak(text, { rate, pitch = 1, wait = false } = {}) {
+export async function speak(text, { rate, pitch = 1, wait = false, teacher = false } = {}) {
   const t = clean(text);
   if (!t) return false;
+  // teacher: only the Teacher's voice. Nothing plays if there's no recording, so voices never mix.
+  if (teacher && !teacherFor(t)) return false;
   if (wait) {
     // Automatic sounds (a new card, the next exercise) never cut off a voice that's
     // still speaking: they wait for it (at most a few seconds). Taps still interrupt.
@@ -109,7 +111,7 @@ export async function speak(text, { rate, pitch = 1, wait = false } = {}) {
   }
   stopSpeaking();
   // A real recording of this exact sentence beats any synthetic voice.
-  const recorded = recordingFor(t);
+  const recorded = teacher ? teacherFor(t) : recordingFor(t);
   if (recorded) {
     const id = playId;
     const r = rate ?? 1; // natural speed unless slowed on purpose
@@ -158,10 +160,17 @@ function recordingFor(text) {
   return recordingIndex.get(recKey(text)) ?? null;
 }
 export const hasRecording = (text) => !!recordingFor(clean(text));
+// The Teacher voice-overs: one voice for words, grammar and practice.
+let teacherIndex = null;
+function teacherFor(text) {
+  teacherIndex ??= new Map(VOICEOVERS.filter(([, url]) => url.includes('/teacher-')).map(([no, url]) => [recKey(no), url]));
+  return teacherIndex.get(recKey(text)) ?? null;
+}
+export const hasTeacher = (text) => !!teacherFor(clean(text));
 
 /** Start loading the recording of this text now, so it plays without delay later. */
 export function preload(text) {
-  const url = recordingFor(clean(text));
+  const url = recordingFor(clean(text)) ?? teacherFor(clean(text));
   return url ? loadBuffer(url) : Promise.resolve(null);
 }
 

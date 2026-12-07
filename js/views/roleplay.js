@@ -86,8 +86,12 @@ export function mountRoleplay(host, unit, { onDone, embedded = false } = {}) {
   };
   const themBubble = (line) => {
     const en = h('div.bubble-en.hidden', h('span', line.en));
-    bubble('them', [h('div.bubble-name', rp.partner), h('div.no', tappable(line.no, { sentence: line.no, translation: line.en, mark: false })), en,
-      h('div.bubble-tools', speakBtn(line.no), h('button.link', { onclick: () => en.classList.toggle('hidden') }, 'EN'))]);
+    // Replay and EN sit outside the bubble, so they don't make it taller.
+    const b = h('div.bubble.them', h('div.bubble-name', rp.partner), h('div.no', tappable(line.no, { sentence: line.no, translation: line.en, mark: false })), en);
+    const row = h('div.bubble-row', b,
+      h('div.bubble-side', speakBtn(line.no), h('button.link', { onclick: () => en.classList.toggle('hidden') }, 'EN')));
+    add(chat, row);
+    row.scrollIntoView({ block: 'end', behavior: 'smooth' });
   };
 
   // Which lines to play: the whole role-play, or (retry) each missed line with the line before it.
