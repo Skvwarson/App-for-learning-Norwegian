@@ -1038,3 +1038,6 @@ body.locked .topbar, body.locked .tabbar { display: none; }
   .step-dot.locked:hover span { display: none; }
   .step-dot.locked:hover::after { content: '🔒 Locked'; filter: grayscale(1); color: var(--muted); }
 }
+
+/* A redraw after account sync looks like nothing happened: no entrance animations. */
+#view.quiet, #view.quiet * { animation: none !important; }
