@@ -1,5 +1,5 @@
-// Browser test for Norwegian audio: recordings first, never a foreign voice,
-// natural voices preferred.
+// Browser test for Norwegian audio: only real recordings play. The device's synthetic voice
+// is never used, so without a recording nothing plays (and nothing warns about voices).
 // Usage: start a static server on :8123, then  node tests/e2e-voice.cjs [screenshot-dir]
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -33,17 +33,21 @@ const speak = (page, text) => page.evaluate(async (t) => (await import('/js/core
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 
-  // 1. Only an English voice: Norwegian must NOT be read by it, and the user is told why.
+  // 1. No recording: silence, even with a Norwegian device voice. No voice warning anywhere.
   {
-    const { page, errors, ctx } = await freshPage(browser, [{ name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' }]);
+    const { page, errors, ctx } = await freshPage(browser, [
+      { name: 'Microsoft Pernille Online (Natural) - Norwegian (Bokmål) (Norway)', lang: 'nb-NO', voiceURI: 'pernille' },
+      { name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' },
+    ]);
     const ok = await speak(page, 'Denne setningen har ikke noe opptak.');
     assert.equal(ok, false);
     assert.deepEqual(await page.evaluate(() => window.__spoken), []);
-    await page.waitForSelector('text=No Norwegian voice on this device.');
-    await page.waitForSelector('.voice-card');
+    await page.waitForTimeout(500);
+    assert.equal(await page.$('.voice-card'), null);
+    assert.equal(await page.$('text=No Norwegian voice on this device.'), null);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/v1-no-voice.png` });
     assert.deepEqual(errors, []);
-    console.log('✓ foreign voice blocked, warning shown');
+    console.log('✓ no recording: silent, device voice never used, no warning');
     await ctx.close();
   }
 
@@ -62,39 +66,19 @@ const speak = (page, text) => page.evaluate(async (t) => (await import('/js/core
     await ctx.close();
   }
 
-  // 2. Several Norwegian voices: the natural one wins.
+  // 2. Settings → Test voice plays a real recording, never the device voice.
   {
-    const { page, errors, ctx } = await freshPage(browser, [
-      { name: 'Microsoft Jon - Norwegian (Bokmål)', lang: 'nb-NO', voiceURI: 'jon' },
-      { name: 'Microsoft Pernille Online (Natural) - Norwegian (Bokmål) (Norway)', lang: 'nb-NO', voiceURI: 'pernille' },
-      { name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' },
-    ]);
-    assert.equal(await speak(page, 'Denne setningen har ikke noe opptak.'), true);
-    const spoken = await page.evaluate(() => window.__spoken);
-    assert.equal(spoken[0].voice, 'Microsoft Pernille Online (Natural) - Norwegian (Bokmål) (Norway)');
-    assert.equal(spoken[0].lang, 'nb-NO');
-    assert.equal(await page.$('.voice-card'), null);
+    const { page, errors, ctx } = await freshPage(browser, [{ name: 'Microsoft Jon - Norwegian (Bokmål)', lang: 'nb-NO', voiceURI: 'jon' }]);
+    const requested = [];
+    page.on('request', (r) => { if (r.url().includes('/audio/') && !r.url().includes('/audio/sfx/')) requested.push(new URL(r.url()).pathname); });
+    await page.goto(BASE + '#/settings');
+    await page.click('text=▶ Test voice');
+    await page.waitForTimeout(800);
+    assert.equal(requested.length, 1);
+    assert.match(requested[0], /^\/audio\/.+\.mp3$/);
+    assert.deepEqual(await page.evaluate(() => window.__spoken), []);
     assert.deepEqual(errors, []);
-    console.log('✓ natural Norwegian voice preferred');
-    await ctx.close();
-  }
-
-  // 3. Brave on Windows: the missing voice explains itself.
-  {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
-    await ctx.addInitScript(fakeSpeech([{ name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' }]));
-    await ctx.addInitScript(() => {
-      Object.defineProperty(navigator, 'brave', { value: { isBrave: () => Promise.resolve(true) } });
-      localStorage.setItem('norsk-na.v1', JSON.stringify({ game: { onboarded: true, toured: true } }));
-    });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(BASE);
-    await page.waitForSelector('text=/Brave on Windows can’t use Norwegian voices/');
-    assert.equal(await page.$('.mic'), null);
-    assert.deepEqual(errors, []);
-    console.log('✓ Brave: missing voice explained, no microphone');
+    console.log('✓ Test voice plays a recording:', requested[0]);
     await ctx.close();
   }
 

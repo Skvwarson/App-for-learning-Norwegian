@@ -3,7 +3,7 @@
 
 import { h, toast, download, confirmModal, add, clear, sfx } from '../ui/dom.js';
 import { settings, update, exportData, importData, resetAll } from '../core/store.js';
-import { voicesReady, voiceStatus, deviceTip, speak, applyVolume } from '../core/speech.js';
+import { applyVolume, playFile, randomRecording } from '../core/speech.js';
 import { APP_VERSION } from '../core/version.js';
 import { openPlanModal } from './onboarding.js';
 import { navigate } from '../ui/router.js';
@@ -13,7 +13,6 @@ import { gateEnabled, isOwner, opensAt, gateStatus, nextNoon, setLocalOpensAt } 
 import { when } from './lock.js';
 import { avatarFace, editPhoto } from '../ui/components.js';
 
-const TEST_SENTENCE = 'Hei! Vi sees i morgen.';
 
 export function settingsView(root) {
   const s = settings();
@@ -32,15 +31,6 @@ export function settingsView(root) {
     onclick: (e) => { applyTheme(v); themeSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); },
   }, l)));
 
-  const voiceLine = h('div.small');
-  const renderVoice = () => {
-    const st = voiceStatus();
-    add(clear(voiceLine), st.ok
-      ? h('span', 'Voice: ', h('b', st.label))
-      : h('span', h('b', st.label), h('br'), h('span.muted', deviceTip())));
-  };
-  renderVoice();
-  voicesReady().then(renderVoice);
 
   const fileIn = h('input', {
     type: 'file', accept: 'application/json,.json', hidden: true,
@@ -74,6 +64,8 @@ export function settingsView(root) {
     h('a.back-link.sticky-back', { href: '#/me' }, '‹ Me'),
     h('div.page-head', h('h1', 'Settings')),
     gateEnabled() && isOwner() ? gateCard() : null,
+    // Owner only: open every lesson step, to test without doing the steps in order.
+    isOwner() ? h('div.card.stack', h('div.kicker', 'Testing'), toggle('unlockSteps', 'Open all lesson steps')) : null,
     h('div.card.stack',
       field('Your name', h('input.input', { value: s.name, onchange: (e) => { set('name', e.target.value.trim()); drawPhoto(); } })),
       h('div.field', h('span.field-label', 'Photo'),
@@ -85,14 +77,12 @@ export function settingsView(root) {
       h('button.btn.ghost', { type: 'button', onclick: () => { navigate('#/'); setTimeout(() => startTour(), 450); } }, 'Show the tutorial again')),
     h('div.card.stack',
       h('div.kicker', 'Sound'),
-      voiceLine,
       field(h('span', 'Volume ', volLabel), h('input.volume', {
         id: 'volume', type: 'range', min: 0, max: 1, step: 0.05, value: s.volume ?? 1,
         oninput: (e) => { volLabel.textContent = `${Math.round(e.target.value * 100)}%`; update((st) => { st.settings.volume = Number(e.target.value); }); applyVolume(); },
         onchange: () => sfx.correct(),
       }), 'For everything in the app: voices and sounds.'),
-      field('Speaking speed', h('input', { id: 'voice-rate', type: 'range', min: 0.6, max: 1.1, step: 0.05, value: s.ttsRate, onchange: (e) => set('ttsRate', Number(e.target.value)) })),
-      h('button.btn', { type: 'button', onclick: () => speak(TEST_SENTENCE) }, '▶ Test voice'),
+      h('button.btn', { type: 'button', onclick: () => playFile(randomRecording()) }, '▶ Test voice'),
       toggle('autoplay', 'Play Norwegian automatically'),
       toggle('sound', 'Sound effects'),
       field(h('span', 'Effects volume ', fxLabel), h('input.volume', {

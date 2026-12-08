@@ -6,7 +6,7 @@ import { tappable, speakBtn, answerInput, tilesWidget, choicesWidget, diffView, 
 import { unitById, UNITS, STEPS, STEP_LABELS, lesson, setLesson, completeLesson, cardForWord, exampleFor } from '../core/course.js';
 import { rateCard, allCards } from '../core/deck.js';
 import { checkAnswer, makeCloze, shuffle, words as wordsOf } from '../core/text.js';
-import { speak, stopSpeaking, canSpeakNorwegian, playFile, preload, preloadAll, hasTeacher } from '../core/speech.js';
+import { speak, stopSpeaking, playFile, preload, preloadAll, hasTeacher } from '../core/speech.js';
 import { addXp, createCombo } from '../core/gamify.js';
 import { Rating, State } from '../core/fsrs.js';
 import { settings } from '../core/store.js';
@@ -33,7 +33,7 @@ export function lessonView(root, { unitId, step }) {
   if (!unit) { add(root, h('p', 'Unit not found.')); return; }
   const st = lesson(unitId);
   // Steps go in order: a step you haven't reached yet opens the one you're on instead.
-  const reached = st.done ? STEPS.length - 1 : Math.max(0, STEPS.indexOf(st.step || 'intro'));
+  const reached = st.done || settings().unlockSteps ? STEPS.length - 1 : Math.max(0, STEPS.indexOf(st.step || 'intro'));
   const asked = step && STEPS.includes(step) ? step : st.step || 'intro';
   const cur = STEPS.indexOf(asked) > reached ? STEPS[reached] : asked;
 
@@ -84,12 +84,12 @@ function introStep(el, unit, next) {
     h('div.unit-badge', unit.title),
     h('h2', unit.subtitle),
     h('div.card.stack',
-      h('div.kicker', '🎯 After this lesson you can'),
+      h('div.kicker', '🎯 Goal'),
       h('p.lead', unit.goal)),
     h('div.card.stack',
-      h('div.kicker', '🎬 The scene'),
+      h('div.kicker', '🎬 The situation'),
       h('p', unit.scene),
-      h('div.kicker', '👂 Listen for'),
+      h('div.kicker', '👂 Try to catch'),
       h('p', unit.focus.replace(/^Listen:\s*/, ''))),
     h('p.small.muted', 'About 10-15 minutes. You can stop after any step.'),
     h('button.btn.primary.big', { onclick: next }, 'Start ▸')));

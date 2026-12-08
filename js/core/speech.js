@@ -126,7 +126,8 @@ export async function speak(text, { rate, pitch = 1, wait = false, teacher = fal
     }
     if (id !== playId) return false;
   }
-  return speakDevice(t, rate ?? settings().ttsRate ?? 0.9, pitch);
+  // No recording: stay silent. The device's synthetic voice is never used.
+  return false;
 }
 
 async function speakDevice(text, rate, pitch) {
@@ -169,6 +170,13 @@ function teacherFor(text) {
   return teacherIndex.get(recKey(text)) ?? null;
 }
 export const hasTeacher = (text) => !!teacherFor(clean(text));
+
+/** A random real recording (Settings → Test voice). */
+export function randomRecording() {
+  recordingFor('');
+  const urls = [...new Set(recordingIndex.values())];
+  return urls[Math.floor(Math.random() * urls.length)];
+}
 
 
 /** Start loading the recording of this text now, so it plays without delay later. */
