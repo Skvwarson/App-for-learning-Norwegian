@@ -300,11 +300,15 @@ export function haptic(pattern = 12) {
 }
 
 // ---------- Progress ring (SVG) ----------
+/** While true, rings and bars are drawn at their value right away (a quiet redraw after sync). */
+export const quiet = { on: false };
+
 /** Run fn after the element has been painted once (so a CSS transition can play from the start value). */
 const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
 
 /** animate: fill up from empty when first shown (for progress worth noticing). */
 export function ring(pct, { size = 44, stroke = 5, label = '', cls = '', animate = false } = {}) {
+  animate = animate && !quiet.on;
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(1, pct));
   const offset = c * (1 - p);
@@ -320,6 +324,7 @@ export function ring(pct, { size = 44, stroke = 5, label = '', cls = '', animate
 }
 
 export function progressBar(pct, cls = '', { animate = false } = {}) {
+  animate = animate && !quiet.on;
   const width = `${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%`;
   const fill = h('div.progress-fill', { style: { width: animate ? '0%' : width } });
   if (animate) afterPaint(() => { fill.style.width = width; });

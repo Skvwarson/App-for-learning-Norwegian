@@ -18,7 +18,8 @@ export function navigate(hash) {
 
 export function current() { return location.hash.slice(1) || '/'; }
 
-export function render() {
+/** quiet: redraw in place (progress arrived from the account) with no fade or entrance animations. */
+export function render({ quiet = false } = {}) {
   const path = current();
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
   cleanup = null;
@@ -33,7 +34,8 @@ export function render() {
         // Gentle fade-in between screens. Between steps of the same lesson only the content
         // fades, so the header stays put.
         const unitOf = (p) => p.match(/^\/lesson\/([^/]+)\//)?.[1];
-        mountEl.classList.add(unitOf(path) && unitOf(path) === unitOf(lastPath) ? 'view-step' : 'view-enter');
+        if (quiet) mountEl.classList.add('quiet');
+        else mountEl.classList.add(unitOf(path) && unitOf(path) === unitOf(lastPath) ? 'view-step' : 'view-enter');
       } catch (e) {
         console.error(e);
         mountEl.textContent = `Something went wrong: ${e.message}`;

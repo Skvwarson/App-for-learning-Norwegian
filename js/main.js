@@ -2,7 +2,7 @@
 
 import { load, subscribe, settings, getState } from './core/store.js';
 import { route, start, navigate, current, render } from './ui/router.js';
-import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx } from './ui/dom.js';
+import { h, $, clear, toast, confetti, sfx, modal, haptic, add, preloadSfx, quiet } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { avatarFace } from './ui/components.js';
 import * as G from './core/gamify.js';
@@ -266,7 +266,8 @@ onCloud((evt) => {
     if (evt === 'friends' && !/^\/(friends)?$/.test(current())) return;
     if (!LIVE.test(current())) return;
     const y = scrollY;
-    render();
+    quiet.on = true;
+    try { render({ quiet: true }); } finally { quiet.on = false; }
     scrollTo(0, y);
   }, 300);
 });
