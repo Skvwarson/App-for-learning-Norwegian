@@ -1033,3 +1033,8 @@ body.locked .topbar, body.locked .tabbar { display: none; }
 
 /* Steps you haven't reached yet can't be opened. */
 .step-dot.locked { cursor: default; }
+/* On a computer, hovering a step you haven't reached shows "🔒 Locked" in grey instead of its name. */
+@media (hover: hover) and (min-width: 641px) {
+  .step-dot.locked:hover span { display: none; }
+  .step-dot.locked:hover::after { content: '🔒 Locked'; filter: grayscale(1); color: var(--muted); }
+}
