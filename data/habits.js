@@ -44,7 +44,6 @@ export const ACHIEVEMENTS = [
   { id: 'speaker', icon: '🗣️', title: 'Jeg snakker!', desc: 'Complete a role-play.' },
   { id: 'reader', icon: '📖', title: 'Leseløve', desc: 'Read 3 stories.' },
   { id: 'importer', icon: '📄', title: 'Egen lærebok', desc: 'Import your first textbook PDF.' },
-  { id: 'miner', icon: '⛏️', title: 'Ordsamler', desc: 'Add 10 words from your own reading.' },
   { id: 'missions-5', icon: '🧭', title: 'Hverdagsnorsk', desc: 'Complete 5 daily-life missions.' },
   { id: 'early', icon: '🌅', title: 'Morgenfugl', desc: 'Practise before 08:00.' },
   { id: 'night', icon: '🦉', title: 'Nattugle', desc: 'Practise after 22:00.' },
