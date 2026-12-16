@@ -1,14 +1,13 @@
 // Reusable learning widgets: tappable Norwegian text with glosses, answer
 // input, word tiles, multiple choice, rating buttons.
 
-import { h, clear, modal, toast, sfx, haptic, add } from './dom.js';
+import { h, clear, modal, sfx, add } from './dom.js';
 import { tokenize, normalize, words, escapeHtml } from '../core/text.js';
 import { speak } from '../core/speech.js';
 import { lookup, externalLinks } from '../core/lexicon.js';
-import { addCard, wordStatus, knowledgeMap, markKnown, markedKnown, previewRatings, lemmaKey } from '../core/deck.js';
+import { wordStatus, knowledgeMap, markKnown, markedKnown, previewRatings, lemmaKey } from '../core/deck.js';
 import { formatDelay } from '../core/fsrs.js';
-import { getGame, unlock } from '../core/gamify.js';
-import { update, settings } from '../core/store.js';
+import { settings } from '../core/store.js';
 import { icon } from './icons.js';
 
 export const speakBtn = (text, opts = {}) => h('button.icon-btn.speak', {
@@ -65,14 +64,15 @@ export function tappable(text, { sentence = text, translation = '', src = 'reade
   return wrap;
 }
 
-/** Bottom sheet with the meaning of a word + "add to deck" (sentence mining). */
+/** Bottom sheet with the meaning of a word (words come only from the course). */
 export function wordSheet(word, { sentence = '', translation = '', src = 'reader', onChange, name = false } = {}) {
-  // Opens silently. The play button reads the whole sentence in the voice of the person who
-  // said it (its recording); without a sentence, the Teacher's recording of the word.
+  // Opens silently. The play button says just this word, in the Teacher's voice
+  // (its recording, else its dictionary form's). Until a word has its own recording,
+  // it falls back to the whole sentence in the voice of the person who said it.
   const hasContext = sentence && sentence !== word;
-  const sayWord = () => (hasContext ? speak(sentence, { recorded: true }) : Promise.resolve(false))
-    .then((ok) => ok || speak(word, { teacher: true }))
-    .then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })));
+  const sayWord = () => speak(word, { teacher: true })
+    .then((ok) => ok || (!name && speak(lookup(word).lemma, { teacher: true })))
+    .then((ok) => ok || (hasContext && speak(sentence, { recorded: true })));
   const sayBtn = h('button.icon-btn.speak', { type: 'button', title: 'Listen', 'aria-label': 'Listen', onclick: sayWord }, icon('wave', 18));
   const context = sentence && sentence !== word ? h('div.sheet-context', h('span.muted.small', 'Context: '), h('span.no', sentence)) : null;
   if (name) {
@@ -85,38 +85,15 @@ export function wordSheet(word, { sentence = '', translation = '', src = 'reader
   }
   const info = lookup(word);
   const lemmaDisplay = info.no || info.lemma;
-  const meaning = h('input.input', { value: info.en, placeholder: 'Write the meaning in your own words', 'aria-label': 'Meaning' });
-  const formNo = h('input.input', { value: info.source === 'none' ? word.toLowerCase() : lemmaDisplay, 'aria-label': 'Norwegian form to learn' });
   const mine = markedKnown(word);
   let m;
   const body = h('div.sheet.stack',
     h('div.row.between',
       h('div', h('div.sheet-word', word), info.lemma !== word.toLowerCase() && info.source !== 'none' ? h('div.muted.small', `→ ${lemmaDisplay}`) : null),
       sayBtn),
-    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Look it up below and write the meaning yourself.'),
+    info.en ? h('div.sheet-gloss', info.en) : h('div.muted', 'Not in the built-in glossary. Use Translate below.'),
     context,
-    info.card
-      ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`)
-      : h('div.stack.tight',
-        h('label.small.muted', 'Learn as'), formNo,
-        h('label.small.muted', 'Meaning'), meaning,
-        h('button.btn.primary.big', {
-          onclick: () => {
-            if (!formNo.value.trim()) return;
-            if (mine) markKnown(info.lemma, false);
-            const { created } = addCard({
-              no: formNo.value.trim(), en: meaning.value.trim(), g: info.g,
-              ex: sentence && sentence !== word ? { no: sentence, en: translation } : null, src,
-            });
-            if (created) {
-              update((s) => { s.game ??= {}; s.game.mined = (s.game.mined || 0) + 1; });
-              if ((getGame().mined || 0) >= 10) unlock('miner');
-              toast(`Added “${formNo.value.trim()}”.`, { icon: '➕' });
-              sfx.tap(); haptic(8);
-            } else toast('Already in your deck.');
-            m.close(); onChange?.();
-          },
-        }, '＋ Add to my deck')),
+    info.card ? h('div.pill.ok', `✓ In your deck · ${info.card.srs.state === 2 ? 'known' : 'learning'}`) : null,
     h('div.row.wrap',
       h('button.btn.small', {
         class: mine ? 'unknow-btn' : 'know-btn',
